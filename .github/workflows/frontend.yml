@@ -1,0 +1,33 @@
+name: Frontend Analyze & Tests
+
+on:
+  push:
+    paths:
+      - 'frontend/**'
+  pull_request:
+    paths:
+      - 'frontend/**'
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: flutter pub get
+
+      - name: Run analysis
+        working-directory: frontend
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run tests
+        working-directory: frontend
+        run: flutter test

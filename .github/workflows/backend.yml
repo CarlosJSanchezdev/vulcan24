@@ -1,0 +1,66 @@
+name: Backend Tests
+
+on:
+  push:
+    paths:
+      - 'backend/**'
+  pull_request:
+    paths:
+      - 'backend/**'
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: roadassist
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo, pdo_pgsql, mbstring, bcmath, gd, zip
+          coverage: none
+
+      - name: Install Composer dependencies
+        working-directory: backend
+        run: composer install --no-progress --no-scripts --prefer-dist
+
+      - name: Copy .env
+        working-directory: backend
+        run: cp .env.example .env
+
+      - name: Generate JWT Secret
+        working-directory: backend
+        run: php artisan jwt:secret --force
+
+      - name: Generate App Key
+        working-directory: backend
+        run: php artisan key:generate
+
+      - name: Run Migrations
+        working-directory: backend
+        env:
+          DB_HOST: 127.0.0.1
+        run: php artisan migrate --force
+
+      - name: Run Tests
+        working-directory: backend
+        env:
+          DB_HOST: 127.0.0.1
+        run: ./vendor/bin/phpunit

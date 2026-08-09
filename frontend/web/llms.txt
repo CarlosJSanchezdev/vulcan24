@@ -1,0 +1,22 @@
+# RoadAssist Colombia
+
+> Plataforma digital de asistencia vehicular 24/7 para Colombia. Solicita grúas, mecánicos, baterías, reparación de pinchazos y más desde tu celular.
+
+## Servicios
+- [Solicitar servicio](https://roadassist.co/request-service)
+- [Mis vehículos](https://roadassist.co/vehicles)
+- [Seguimiento en tiempo real](https://roadassist.co/track)
+
+## Empresa
+- [Acerca de](https://roadassist.co/about)
+- [Términos y condiciones](https://roadassist.co/terms)
+- [Política de privacidad](https://roadassist.co/privacy)
+- [Contacto](https://roadassist.co/contact)
+
+## API
+- [Documentación API REST](https://api.roadassist.co/docs)
+
+## Roles
+- Cliente: solicita servicios
+- Técnico: acepta y resuelve solicitudes
+- Administrador: gestiona plataforma

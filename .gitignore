@@ -1,0 +1,24 @@
+# Archivos de bloqueo de LibreOffice/Office
+.~lock.*
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Assets originales de diseño (no necesarios en el repo)
+RoadassistAssets/
+
+# Documentación sensibles de credenciales
+*.docx
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Logs
+*.log
+
+# Node/uvicorn genérico
+node_modules/
+__pycache__/
