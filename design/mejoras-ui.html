@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoadAssist — Revisión de diseño UI</title>
+<style>
+  :root{
+    --primary:#085FFF; --primary-light:#E3F2FD; --navy:#0B3D91;
+    --secondary:#C2410C; --secondary-light:#FFF3E0;
+    --success:#2E7D32; --success-light:#E8F5E9; --success-dark:#1B5E20;
+    --danger:#C62828; --danger-light:#FFEBEE;
+    --warning:#8F6B00; --warning-light:#FFF8E1;
+    --surface:#FAFAFA; --card:#FFFFFF;
+    --text:#212121; --text2:#5F5F5F;
+    --border:#E5E7EB; --divider:#EEEEEE;
+    --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:24px;
+    --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:40px 32px 80px;
+    background:#0E1117; color:#E6E9EF;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-size:28px;font-weight:700;margin:0 0 6px;letter-spacing:-.02em}
+  .sub{color:#8B94A7;font-size:14px;margin:0 0 36px;line-height:1.6}
+  .sub code{background:#1A1F2A;padding:2px 6px;border-radius:4px;font-size:12.5px;color:#9EC5FF}
+
+  h2{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+     color:#7C869C;margin:0 0 18px;padding-bottom:10px;border-bottom:1px solid #1E2430}
+
+  .block{margin-bottom:48px}
+
+  /* ---------- tokens ---------- */
+  .tokens{display:flex;flex-wrap:wrap;gap:28px}
+  .tok-group{flex:1 1 240px}
+  .tok-title{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6B768D;margin-bottom:12px}
+  .swatches{display:flex;flex-wrap:wrap;gap:8px}
+  .sw{width:38px;height:38px;border-radius:9px;border:1px solid rgba(255,255,255,.10);position:relative}
+  .sw span{position:absolute;bottom:-17px;left:0;font-size:9.5px;color:#68727F;white-space:nowrap}
+  .type-row{display:flex;align-items:baseline;gap:12px;margin-bottom:7px}
+  .type-row small{color:#68727F;font-size:10px;min-width:58px;font-variant-numeric:tabular-nums}
+  .radii{display:flex;gap:14px;align-items:flex-end}
+  .rad{width:40px;height:40px;background:#1A1F2A;border:1px solid #2A3140}
+  .rad small{display:block;margin-top:6px;font-size:9.5px;color:#68727F}
+
+  /* ---------- comparison ---------- */
+  .compare{display:flex;gap:36px;align-items:flex-start;flex-wrap:wrap}
+  .col{flex:1 1 340px;min-width:310px}
+  .col-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .pill{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+        padding:4px 10px;border-radius:999px}
+  .pill.before{background:#3A1B1B;color:#F09090;border:1px solid #5A2A2A}
+  .pill.after{background:#11301E;color:#6FD08C;border:1px solid #23503A}
+  .col-h span{font-size:12.5px;color:#8B94A7}
+
+  /* ---------- phone frame ---------- */
+  .phone{
+    width:352px;max-width:100%;background:var(--surface);border-radius:30px;
+    border:7px solid #22262E; box-shadow:0 22px 60px rgba(0,0,0,.55);
+    overflow:hidden; position:relative;
+    font-family:inherit; color:var(--text);
+  }
+  .status{height:26px;display:flex;align-items:center;justify-content:space-between;
+          padding:0 18px;font-size:10.5px;font-weight:600;color:#4A4A4A;background:#fff}
+  .appbar{background:#fff;padding:10px 16px 12px;display:flex;align-items:center;gap:11px}
+  .avatar{width:34px;height:34px;border-radius:50%;background:var(--primary);color:#fff;
+          display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:0 0 auto}
+  .ab-txt{flex:1;min-width:0}
+  .ab-txt b{display:block;font-size:15.5px;font-weight:700;letter-spacing:-.01em;color:var(--text)}
+  .ab-txt i{display:block;font-size:11.5px;font-style:normal;color:var(--text2);margin-top:1px}
+  .ab-ico{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+          font-size:15px;color:#6B7280;background:transparent}
+
+  .body{padding:16px;background:var(--surface)}
+  .body-old{padding:16px;background:var(--surface)}
+
+  /* HERO viejo: gradiente plano #085FFF -> #085FFF */
+  .hero-old{background:#085FFF;border-radius:16px;padding:16px}
+  .hero-old .logo{width:30px;height:30px;border-radius:6px;background:rgba(255,255,255,.9);
+                  margin-bottom:9px}
+  .hero-old h3{margin:0 0 2px;color:#fff;font-size:16px;font-weight:700}
+  .hero-old p{margin:0 0 14px;color:rgba(255,255,255,.85);font-size:11.5px}
+  .btn-old{background:#fff;color:var(--primary);border-radius:10px;padding:12px;text-align:center;
+           font-weight:600;font-size:12.5px}
+
+  /* HERO nuevo */
+  .hero-new{
+    position:relative;overflow:hidden;border-radius:var(--r-xl);padding:20px;
+    background:linear-gradient(135deg,var(--navy) 0%,var(--primary) 58%,#2E7BFF 100%);
+    box-shadow:0 10px 26px rgba(8,95,255,.28);
+  }
+  .hero-new::after{content:"";position:absolute;right:-46px;top:-52px;width:150px;height:150px;
+    border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.20),transparent 68%)}
+  .hero-new .eyebrow{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);
+    color:#fff;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    padding:4px 9px;border-radius:999px;margin-bottom:12px}
+  .hero-new .dot{width:5px;height:5px;border-radius:50%;background:#8CF0AE}
+  .hero-new h3{margin:0 0 5px;color:#fff;font-size:20px;font-weight:700;letter-spacing:-.02em;
+    line-height:1.2;position:relative}
+  .hero-new p{margin:0 0 16px;color:rgba(255,255,255,.80);font-size:12px;line-height:1.45;position:relative}
+  .btn-new{background:#fff;color:var(--navy);border-radius:13px;padding:13px;text-align:center;
+    font-weight:700;font-size:13px;box-shadow:0 3px 10px rgba(6,50,140,.20);position:relative}
+
+  /* estado */
+  .live-old{display:flex;align-items:center;gap:7px;margin:14px 0 12px}
+  .glow{width:7px;height:7px;border-radius:50%;background:var(--success);
+        box-shadow:0 0 7px 2px var(--success)}
+  .live-old span{font-size:10.5px;font-weight:600;color:var(--success)}
+
+  .live-new{display:inline-flex;align-items:center;gap:6px;background:var(--success-light);
+    border-radius:999px;padding:5px 11px;margin:14px 0 12px}
+  .live-new .pd{width:6px;height:6px;border-radius:50%;background:var(--success)}
+  .live-new span{font-size:10.5px;font-weight:700;color:var(--success-dark)}
+
+  /* quick actions */
+  .qa-row{display:flex;gap:10px}
+  .qa-old{flex:1;background:#fff;border-radius:16px;padding:16px 10px;text-align:center}
+  .qa-old .tile{width:40px;height:40px;border-radius:11px;margin:0 auto 9px;
+               display:flex;align-items:center;justify-content:center;font-size:17px}
+  .qa-old b{font-size:11.5px;font-weight:600;color:var(--text)}
+
+  .qa-new{flex:1;background:#fff;border:1px solid var(--border);border-radius:var(--r-lg);
+    padding:14px 12px;display:flex;align-items:center;gap:10px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .qa-new .tile{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;
+    justify-content:center;font-size:16px;flex:0 0 auto}
+  .qa-new b{font-size:11.5px;font-weight:600;color:var(--text);line-height:1.25}
+
+  /* sections */
+  .sec-h{display:flex;align-items:center;justify-content:space-between;margin:18px 0 10px}
+  .sec-h b{font-size:13.5px;font-weight:700;letter-spacing:-.01em;color:var(--text)}
+  .sec-h a{font-size:11px;font-weight:600;color:var(--primary);text-decoration:none}
+
+  /* list items */
+  .item-old{background:#fff;border-radius:16px;padding:11px;display:flex;align-items:center;gap:10px;margin-bottom:9px}
+  .item-new{background:#fff;border:1px solid var(--border);border-radius:var(--r-lg);padding:11px;
+    display:flex;align-items:center;gap:10px;margin-bottom:9px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .ic{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+      font-size:16px;flex:0 0 auto}
+  .it-txt{flex:1;min-width:0}
+  .it-txt b{display:block;font-size:12.5px;font-weight:600;color:var(--text);line-height:1.3}
+  .it-txt i{display:block;font-size:10.5px;font-style:normal;color:var(--text2);margin-top:2px}
+  .badge{font-size:9.5px;font-weight:700;padding:4px 8px;border-radius:999px;white-space:nowrap}
+
+  .empty-old{background:#fff;border-radius:16px;padding:22px 14px;text-align:center}
+  .empty-old .ic2{font-size:26px;margin-bottom:8px}
+  .empty-old b{display:block;font-size:12.5px;color:var(--text)}
+  .empty-old span{display:block;font-size:11px;color:var(--text2);margin-top:4px}
+
+  /* LOGIN */
+  .login-old{background:#fff;height:560px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;padding:26px}
+  .login-old .brand{width:150px;height:44px;background:var(--primary-light);border-radius:8px;
+    display:flex;align-items:center;justify-content:center;color:var(--primary);
+    font-weight:700;font-size:12px;margin-bottom:26px}
+  .fld-old{border:1px solid #8A8A8A;border-radius:12px;padding:14px 12px;width:100%;
+    font-size:12px;color:#9AA0A6;background:#fff;margin-bottom:11px}
+  .btn-full{background:var(--primary);color:#fff;border-radius:12px;padding:14px;width:100%;
+    text-align:center;font-weight:600;font-size:12.5px}
+
+  .login-new{background:#fff;min-height:560px;display:flex;flex-direction:column;padding:0}
+  .login-hero{background:linear-gradient(150deg,var(--navy) 0%,var(--primary) 100%);
+    padding:34px 24px 30px;border-radius:0 0 28px 28px;position:relative;overflow:hidden}
+  .login-hero::after{content:"";position:absolute;left:-40px;bottom:-70px;width:170px;height:170px;
+    border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%)}
+  .login-hero .brand2{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.15);
+    display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:16px}
+  .login-hero h2{margin:0 0 6px;color:#fff;font-size:23px;font-weight:700;letter-spacing:-.025em}
+  .login-hero p{margin:0;color:rgba(255,255,255,.78);font-size:12.5px;line-height:1.45}
+  .login-form{padding:26px 24px 30px;flex:1}
+  .lbl{font-size:11px;font-weight:700;letter-spacing:.03em;color:#374151;margin-bottom:6px;display:block}
+  .fld-new{border:1px solid var(--border);border-radius:13px;padding:13px 14px;width:100%;
+    font-size:12.5px;color:#9AA0A6;background:#fff;margin-bottom:14px;
+    box-shadow:0 1px 2px rgba(16,24,40,.03)}
+  .fld-new.focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(8,95,255,.13)}
+  .btn-cta{background:var(--primary);color:#fff;border-radius:13px;padding:15px;width:100%;
+    text-align:center;font-weight:700;font-size:13.5px;box-shadow:0 6px 16px rgba(8,95,255,.30)}
+  .link{text-align:center;font-size:11.5px;color:var(--text2);margin-top:18px}
+  .link b{color:var(--primary)}
+
+  /* ---------- findings ---------- */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+  .card{background:#151A23;border:1px solid #222A38;border-radius:14px;padding:18px}
+  .card .n{font-size:10.5px;font-weight:800;color:#5B8DEF;letter-spacing:.1em;text-transform:uppercase}
+  .card h4{margin:7px 0 8px;font-size:14.5px;font-weight:700;color:#E6E9EF;line-height:1.35}
+  .card p{margin:0;font-size:12.5px;color:#98A2B3;line-height:1.65}
+  .card p code{background:#0E1117;padding:1.5px 5px;border-radius:4px;font-size:11.5px;color:#9EC5FF}
+  .card .fix{display:block;margin-top:10px;padding-top:10px;border-top:1px solid #222A38;
+    font-size:12px;color:#6FD08C;line-height:1.55}
+  .sev{display:inline-block;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:4px;margin-left:6px}
+  .sev.hi{background:#4A1D1D;color:#F09090}
+  .sev.md{background:#3D3418;color:#E3C56B}
+  .sev.lo{background:#1D3140;color:#7FB6E0}
+  footer{margin-top:52px;padding-top:22px;border-top:1px solid #1E2430;
+    font-size:12px;color:#68727F;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>RoadAssist — Revisión de diseño UI</h1>
+  <p class="sub">
+    Diagnóstico del frontend actual y propuesta visual. La base de accesibilidad (WCAG 2.2 AA, contraste
+    medido, escalado al 200%) <b>se mantiene intacta</b>: lo que cambia es la jerarquía visual, el sistema
+    de tokens y la separación de superficies.
+  </p>
+
+  <!-- TOKENS -->
+  <div class="block">
+    <h2>1 · Sistema de tokens propuesto</h2>
+    <div class="tokens">
+      <div class="tok-group">
+        <div class="tok-title">Paleta (ya existe, se usa igual)</div>
+        <div class="swatches">
+          <div class="sw" style="background:#085FFF"><span>primary</span></div>
+          <div class="sw" style="background:#0B3D91"><span>navy</span></div>
+          <div class="sw" style="background:#C2410C"><span>secondary</span></div>
+          <div class="sw" style="background:#2E7D32"><span>success</span></div>
+          <div class="sw" style="background:#C62828"><span>danger</span></div>
+          <div class="sw" style="background:#8F6B00"><span>warning</span></div>
+          <div class="sw" style="background:#FAFAFA;border-color:#333"><span>surface</span></div>
+          <div class="sw" style="background:#E5E7EB;border-color:#333"><span>border ✦nuevo</span></div>
+        </div>
+      </div>
+
+      <div class="tok-group">
+        <div class="tok-title">Escala tipográfica ✦nueva</div>
+        <div class="type-row"><small>22/700</small><span style="font-size:22px;font-weight:700;letter-spacing:-.02em">Título de pantalla</span></div>
+        <div class="type-row"><small>18/700</small><span style="font-size:18px;font-weight:700;letter-spacing:-.015em">Título de sección</span></div>
+        <div class="type-row"><small>15/600</small><span style="font-size:15px;font-weight:600">Título de tarjeta</span></div>
+        <div class="type-row"><small>13/400</small><span style="font-size:13px;color:#B6BEC9">Cuerpo / descripción</span></div>
+        <div class="type-row"><small>11/600</small><span style="font-size:11px;font-weight:600;letter-spacing:.04em;color:#8B94A7">ETIQUETA / BADGE</span></div>
+      </div>
+
+      <div class="tok-group">
+        <div class="tok-title">Radio y espaciado ✦nuevos</div>
+        <div class="radii">
+          <div><div class="rad" style="border-radius:8px"></div><small>8</small></div>
+          <div><div class="rad" style="border-radius:12px"></div><small>12</small></div>
+          <div><div class="rad" style="border-radius:16px"></div><small>16</small></div>
+          <div><div class="rad" style="border-radius:24px"></div><small>24</small></div>
+        </div>
+        <div style="margin-top:26px;font-size:11.5px;color:#8B94A7;line-height:1.7">
+          Espaciado en múltiplos de 4:<br>
+          <code style="color:#9EC5FF">4 · 8 · 12 · 16 · 24 · 32</code>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div class="block">
+    <h2>2 · Pantalla principal (cliente)</h2>
+    <div class="compare">
+
+      <div class="col">
+        <div class="col-h"><span class="pill before">Antes</span><span>Cards invisibles · gradiente plano · glow</span></div>
+        <div class="phone">
+          <div class="status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+          <div class="appbar">
+            <div class="avatar">C</div>
+            <div class="ab-txt"><b>Hola, Carlos</b><i>¿En qué podemos ayudarte?</i></div>
+            <div class="ab-ico">⟳</div><div class="ab-ico">⏻</div>
+          </div>
+          <div class="body-old">
+            <div class="hero-old">
+              <div class="logo"></div>
+              <h3>Asistencia vehicular 24/7</h3>
+              <p>Pinchazos, baterías, grúas y más</p>
+              <div class="btn-old">＋ Solicitar servicio</div>
+            </div>
+            <div class="live-old"><span class="glow"></span><span>En tiempo real</span></div>
+            <div class="qa-row">
+              <div class="qa-old">
+                <div class="tile" style="background:rgba(46,125,50,.1);color:#2E7D32">🚗</div>
+                <b>Mis Vehículos</b>
+              </div>
+              <div class="qa-old">
+                <div class="tile" style="background:rgba(194,65,12,.1);color:#C2410C">🕘</div>
+                <b>Mis Solicitudes</b>
+              </div>
+            </div>
+            <div class="sec-h"><b>Solicitudes recientes</b></div>
+            <div class="item-old">
+              <div class="ic" style="background:rgba(8,95,255,.1);color:#085FFF">🔧</div>
+              <div class="it-txt"><b>Batería</b><i>Solicitud #12</i></div>
+              <span class="badge" style="background:#E3F2FD;color:#0B3D91">Aceptada</span>
+            </div>
+            <div class="empty-old">
+              <div class="ic2">📥</div>
+              <b>Sin solicitudes</b>
+              <span>Cuando solicites un servicio aparecerá aquí</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="col-h"><span class="pill after">Después</span><span>Jerarquía · superficies separadas · marca</span></div>
+        <div class="phone">
+          <div class="status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+          <div class="appbar" style="border-bottom:1px solid #EEEEEE">
+            <div class="avatar">C</div>
+            <div class="ab-txt"><b>Hola, Carlos</b><i>¿En qué podemos ayudarte?</i></div>
+            <div class="ab-ico">⟳</div><div class="ab-ico">⏻</div>
+          </div>
+          <div class="body">
+            <div class="hero-new">
+              <div class="eyebrow"><span class="dot"></span> disponibilidad 24/7</div>
+              <h3>Tu asistencia vehicular,<br>cuando la necesites</h3>
+              <p>Pinchazos, batería, grúa y mecánica ligera.</p>
+              <div class="btn-new">＋ Solicitar servicio</div>
+            </div>
+            <div class="live-new"><span class="pd"></span><span>Seguimiento en tiempo real</span></div>
+            <div class="qa-row">
+              <div class="qa-new">
+                <div class="tile" style="background:#E3F2FD;color:#085FFF">🚗</div>
+                <b>Mis<br>Vehículos</b>
+              </div>
+              <div class="qa-new">
+                <div class="tile" style="background:#E3F2FD;color:#085FFF">🕘</div>
+                <b>Mis<br>Solicitudes</b>
+              </div>
+            </div>
+            <div class="sec-h"><b>Solicitudes recientes</b><a href="#">Ver todas</a></div>
+            <div class="item-new">
+              <div class="ic" style="background:#E3F2FD;color:#0B3D91">🔧</div>
+              <div class="it-txt"><b>Batería</b><i>#12 · hace 5 min</i></div>
+              <span class="badge" style="background:#E3F2FD;color:#0B3D91">Aceptada</span>
+            </div>
+            <div class="item-new">
+              <div class="ic" style="background:#E8F5E9;color:#1B5E20">✓</div>
+              <div class="it-txt"><b>Grúa</b><i>#11 · ayer</i></div>
+              <span class="badge" style="background:#E8F5E9;color:#1B5E20">Finalizada</span>
+            </div>
+            <div class="item-new">
+              <div class="ic" style="background:#FFF3E0;color:#C2410C">⏱</div>
+              <div class="it-txt"><b>Diagnóstico</b><i>#10 · 12 oct</i></div>
+              <span class="badge" style="background:#FFF3E0;color:#C2410C">Pendiente</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- LOGIN -->
+  <div class="block">
+    <h2>3 · Pantalla de login</h2>
+    <div class="compare">
+
+      <div class="col" style="flex:0 1 352px">
+        <div class="col-h"><span class="pill before">Antes</span><span>Solo logo + campos</span></div>
+        <div class="phone">
+          <div class="status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+          <div class="login-old">
+            <div class="brand">logo_principal.png</div>
+            <div class="fld-old">Correo electrónico</div>
+            <div class="fld-old">Contraseña</div>
+            <div class="btn-full" style="margin-top:6px">Iniciar sesión</div>
+            <div class="link" style="margin-top:20px">¿No tiene cuenta? <b>Regístrese</b></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col" style="flex:0 1 352px">
+        <div class="col-h"><span class="pill after">Después</span><span>Hero de marca + formulario con etiquetas</span></div>
+        <div class="phone">
+          <div class="status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+          <div class="login-new">
+            <div class="login-hero">
+              <div class="brand2">🛠</div>
+              <h2>Bienvenido de nuevo</h2>
+              <p>Asistencia vehicular en minutos,<br>las 24 horas del día.</p>
+            </div>
+            <div class="login-form">
+              <label class="lbl">CORREO ELECTRÓNICO</label>
+              <div class="fld-new">carlos@example.com</div>
+              <label class="lbl">CONTRASEÑA</label>
+              <div class="fld-new focus">••••••••</div>
+              <div class="btn-cta">Iniciar sesión</div>
+              <div class="link">¿No tiene cuenta? <b>Regístrese</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col" style="flex:1 1 260px;min-width:250px">
+        <div class="col-h"><span class="pill after">Mejoras clave</span></div>
+        <div style="font-size:12.5px;color:#98A2B3;line-height:1.9">
+          · Hero con gradiente navy→primary<br>
+          · Etiquetas encima del campo<br>
+          · Foco visible con halo azul<br>
+          · Botón con sombra de marca<br>
+          · Jerarquía tipográfica clara<br>
+          · Mismo contraste WCAG 2.2 AA
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FINDINGS -->
+  <div class="block">
+    <h2>4 · Hallazgos concretos y su arreglo</h2>
+    <div class="cards">
+
+      <div class="card">
+        <span class="n">Crítico</span>
+        <h4>El gradiente del hero es plano <span class="sev hi">bug</span></h4>
+        <p><code>LinearGradient(colors: [AppColors.primary, Color(0xFF085FFF)])</code> — los dos colores son
+        el mismo <code>#085FFF</code>. No hay degradado posible.</p>
+        <span class="fix">→ <code>navy #0B3D91 → primary #085FFF → #2E7BFF</code> en 135°, + halo radial.</span>
+      </div>
+
+      <div class="card">
+        <span class="n">Crítico</span>
+        <h4>Las tarjetas no se ven <span class="sev hi">contraste</span></h4>
+        <p>Tarjeta <code>#FFFFFF</code> sobre fondo <code>#FAFAFA</code>: <b>1.05:1</b>. Sin borde ni sombra,
+        la tarjeta desaparece y todo parece una sola masa.</p>
+        <span class="fix">→ borde <code>#E5E7EB</code> 1px + sombra <code>0 1px 2px rgba(16,24,40,.04)</code>.</span>
+      </div>
+
+      <div class="card">
+        <span class="n">Alto</span>
+        <h4>No hay escala tipográfica <span class="sev md">sistema</span></h4>
+        <p>Tamaños sueltos por pantalla: 22, 18, 16, 15, 14, 13, 12. Sin <code>textTheme</code> global,
+        cada pantalla improvisa y se desalinea.</p>
+        <span class="fix">→ 5 roles en <code>TextTheme</code>: 22/700, 18/700, 15/600, 13/400, 11/600.</span>
+      </div>
+
+      <div class="card">
+        <span class="n">Alto</span>
+        <h4>Glow "gamer" en el indicador en vivo <span class="sev md">estilo</span></h4>
+        <p><code>boxShadow(spreadRadius: 1, blurRadius: 4)</code> sobre el punto verde: ensucia y compite
+        con el hero.</p>
+        <span class="fix">→ chip pill con fondo <code>successLight</code> + punto sólido.</span>
+      </div>
+
+      <div class="card">
+        <span class="n">Medio</span>
+        <h4>La AppBar no separa del contenido <span class="sev lo">jerarquía</span></h4>
+        <p>Mismo color que el scaffold y sin borde: el header flota sin límite visual.</p>
+        <span class="fix">→ fondo blanco + borde inferior <code>#EEEEEE</code> + <code>toolbarHeight: 64</code>.</span>
+      </div>
+
+      <div class="card">
+        <span class="n">Medio</span>
+        <h4>Botón "Mis Solicitudes" no hace nada <span class="sev lo">funcional</span></h4>
+        <p>En <code>home_screen.dart:262</code>: <code>onTap: () {}</code>. El usuario lo pulsa y no ocurre nada.</p>
+        <span class="fix">→ navegar a un filtro de solicitudes o quitarlo.</span>
+      </div>
+
+      <div class="card">
+        <span class="n">Medio</span>
+        <h4>Carga con spinner centrado <span class="sev lo">percepción</span></h4>
+        <p>Un <code>CircularProgressIndicator</code> en medio de la nada. Se percibe más lento que un esqueleto.</p>
+        <span class="fix">→ skeleton de 3 tarjetas con shimmer suave.</span>
+      </div>
+
+      <div class="card">
+        <span class="n">Bajo</span>
+        <h4>Sin modo oscuro <span class="sev lo">alcance</span></h4>
+        <p>Solo existe <code>lightTheme</code>. Muchos usuarios de asistencia en carretera lo usan de noche.</p>
+        <span class="fix">→ <code>darkTheme</code> con los mismos tokens y contraste verificado.</span>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>
+    Mockup estático de referencia (no es la app). Todos los pares de color propuestos conservan los ratios
+    WCAG 2.2 AA ya medidos en <code>app_theme.dart</code>. La implementación va por tokens en el tema, no
+    pantalla por pantalla.
+  </footer>
+
+</div>
+</body>
+</html>

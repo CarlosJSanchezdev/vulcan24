@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/service_provider.dart';
 import '../../../core/network/api_exception.dart';
+import '../../themes/app_theme.dart';
+import '../../widgets/app_bottom_nav.dart';
 
 class ServiceCenterHomeScreen extends ConsumerWidget {
   const ServiceCenterHomeScreen({super.key});
@@ -19,7 +21,13 @@ class ServiceCenterHomeScreen extends ConsumerWidget {
         title: const Text('Centro de Servicio'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.person_outline_rounded),
+            tooltip: 'Perfil',
+            onPressed: () => context.push('/profile'),
+          ),
+          IconButton(
             icon: const Icon(Icons.logout),
+            tooltip: 'Cerrar sesión',
             onPressed: () async {
               await ref.read(authStateProvider.notifier).logout();
               if (context.mounted) {
@@ -54,11 +62,11 @@ class ServiceCenterHomeScreen extends ConsumerWidget {
                           children: [
                             Text(
                               user?.name ?? 'Centro de Servicio',
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                              style: AppTypography.title,
                             ),
-                            Text(
+                            const Text(
                               'Taller verificado',
-                              style: TextStyle(color: Colors.green[600]),
+                              style: TextStyle(color: AppColors.success),
                             ),
                           ],
                         ),
@@ -68,17 +76,17 @@ class ServiceCenterHomeScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Card(
+              const Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(16),
                   child: Column(
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _StatItem(icon: Icons.people, label: 'Técnicos', value: '3', color: Colors.blue),
-                          _StatItem(icon: Icons.pending, label: 'Pendientes', value: '5', color: Colors.orange),
-                          _StatItem(icon: Icons.attach_money, label: 'Ingresos', value: '\$1.2M', color: Colors.green),
+                          _StatItem(icon: Icons.people, label: 'Técnicos', value: '3', color: AppColors.primary),
+                          _StatItem(icon: Icons.pending, label: 'Pendientes', value: '5', color: AppColors.warning),
+                          _StatItem(icon: Icons.attach_money, label: 'Ingresos', value: '\$1.2M', color: AppColors.success),
                         ],
                       ),
                     ],
@@ -92,7 +100,7 @@ class ServiceCenterHomeScreen extends ConsumerWidget {
                     child: _QuickActionCard(
                       icon: Icons.engineering,
                       title: 'Gestionar\nTécnicos',
-                      color: Colors.blue,
+                      color: AppColors.primary,
                       onTap: () {},
                     ),
                   ),
@@ -101,7 +109,7 @@ class ServiceCenterHomeScreen extends ConsumerWidget {
                     child: _QuickActionCard(
                       icon: Icons.calendar_month,
                       title: 'Agenda',
-                      color: Colors.purple,
+                      color: AppColors.purple,
                       onTap: () {},
                     ),
                   ),
@@ -113,7 +121,7 @@ class ServiceCenterHomeScreen extends ConsumerWidget {
                 children: [
                   const Text(
                     'Servicios del día',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    style: AppTypography.display,
                   ),
                   TextButton(
                     onPressed: () {},
@@ -125,17 +133,17 @@ class ServiceCenterHomeScreen extends ConsumerWidget {
               requestsAsync.when(
                 data: (requests) {
                   if (requests.isEmpty) {
-                    return Card(
+                    return const Card(
                       child: Padding(
-                        padding: const EdgeInsets.all(32),
+                        padding: EdgeInsets.all(32),
                         child: Center(
                           child: Column(
                             children: [
-                              Icon(Icons.event_available, size: 64, color: Colors.grey[400]),
-                              const SizedBox(height: 16),
+                              Icon(Icons.event_available, size: 64, color: AppColors.textSecondary),
+                              SizedBox(height: 16),
                               Text(
                                 'No hay servicios programados',
-                                style: TextStyle(color: Colors.grey[600]),
+                                style: TextStyle(color: AppColors.textSecondary),
                               ),
                             ],
                           ),
@@ -149,7 +157,7 @@ class ServiceCenterHomeScreen extends ConsumerWidget {
                         margin: const EdgeInsets.only(bottom: 8),
                         child: ListTile(
                           leading: CircleAvatar(
-                            backgroundColor: Colors.blue,
+                            backgroundColor: AppColors.primary,
                             child: Text(
                               request.service?.name.substring(0, 1) ?? 'S',
                               style: const TextStyle(color: Colors.white),
@@ -169,7 +177,7 @@ class ServiceCenterHomeScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.cloud_off_rounded, size: 48, color: Colors.grey),
+                      const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.textSecondary),
                       const SizedBox(height: 8),
                       const Text(
                         'No pudimos cargar las solicitudes',
@@ -179,7 +187,7 @@ class ServiceCenterHomeScreen extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(
                         e is ApiException ? e.message : 'Verifica tu conexión',
-                        style: const TextStyle(color: Colors.grey, fontSize: 13),
+                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -187,17 +195,17 @@ class ServiceCenterHomeScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              Card(
+              const Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Métricas',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: AppTypography.title,
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16),
                       _MetricRow(label: 'Servicios este mes', value: '45'),
                       _MetricRow(label: 'Calificación promedio', value: '4.8'),
                       _MetricRow(label: 'Tiempo promedio', value: '32 min'),
@@ -209,7 +217,9 @@ class ServiceCenterHomeScreen extends ConsumerWidget {
           ),
         ),
       ),
-    );
+    
+        bottomNavigationBar: const AppBottomNav(current: AppTab.inicio),
+      );
   }
 }
 
@@ -228,7 +238,7 @@ class _StatItem extends StatelessWidget {
         Icon(icon, color: color, size: 28),
         const SizedBox(height: 4),
         Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
-        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
       ],
     );
   }
@@ -276,7 +286,7 @@ class _MetricRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(color: Colors.grey[600])),
+          Text(label, style: const TextStyle(color: AppColors.textSecondary)),
           Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
         ],
       ),

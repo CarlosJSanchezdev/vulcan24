@@ -49,4 +49,19 @@ class ServiceRequestRepository {
   Future<void> cancelRequest(int id) async {
     await _apiClient.put('/requests/$id', data: {'status': 'cancelled'});
   }
+
+  /// Registro fotográfico antes/después. La imagen viaja ya en base64 (data URL)
+  /// en `filePath`; el backend la guarda tal cual en `evidences.file_path`.
+  Future<void> uploadEvidence(
+    int requestId,
+    String type,
+    String filePath, {
+    String? notes,
+  }) async {
+    await _apiClient.post('/requests/$requestId/evidences', data: {
+      'type': type,
+      'file_path': filePath,
+      'notes': notes,
+    });
+  }
 }

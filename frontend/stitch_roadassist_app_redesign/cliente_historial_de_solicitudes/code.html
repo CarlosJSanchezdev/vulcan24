@@ -1,0 +1,305 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RoadAssist — Historial de Solicitudes</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'electric-blue': '#085FFF',
+        'on-electric-blue': '#FFFFFF',
+        'primary': '#085FFF',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#0051DF',
+        'primary-container': '#EFF0FF',
+        'on-primary-container': '#00297A',
+        'ink': '#111827',
+        'on-ink': '#FFFFFF',
+        'ink-muted': '#575E70',
+        'surface': '#F3F4F6',
+        'on-surface': '#111827',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#111827',
+        'surface-container': '#E1E2E4',
+        'on-surface-container': '#191C1E',
+        'surface-container-low': '#FBFCFE',
+        'on-surface-container-low': '#191C1E',
+        'dark-card': '#141B2B',
+        'on-dark-card': '#FFFFFF',
+        'dark-card-elevated': '#293040',
+        'on-dark-card-elevated': '#EDF0FF',
+        'on-dark-muted': '#A4ABBF',
+        'outline': '#C5C6C8',
+        'outline-subtle': '#E1E2E4',
+        'success': '#008A3B',
+        'on-success': '#070707',
+        'success-container': '#C5FFC8',
+        'on-success-container': '#003914',
+        'warning': '#EE9800',
+        'on-warning': '#2A1700',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'danger': '#BF0715',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFEDEA',
+        'on-danger-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface flex flex-col pb-28" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Header (Client Shell Parity) -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-11 h-11 rounded-full bg-ink text-on-ink flex items-center justify-center font-headline text-headline-md shrink-0">
+          <span data-design-text-token="headline-md">C</span>
+        </div>
+        <div class="flex flex-col">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Hola, Carlos</span>
+          <div class="flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-primary text-body-sm" aria-hidden="true">two_wheeler</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-muted">Honda XR 150 · ELQ-15E</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Actualizar solicitudes" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card border border-outline-subtle text-ink hover:bg-surface-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-headline-md">refresh</span>
+        </button>
+        <button data-component-id="button-icon-notif" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notificaciones" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card border border-outline-subtle text-ink hover:bg-surface-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-headline-md">notifications</span>
+          <span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="px-page-margin flex flex-col gap-gutter-lg">
+
+      <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-ink">Mis solicitudes</h1>
+
+      <!-- Filter Tabs -->
+      <div class="flex items-center gap-gutter-sm" role="tablist" aria-label="Filtrar historial">
+        <button type="button" role="tab" aria-selected="true" data-filter="all" class="filter-tab bg-ink text-on-ink px-gutter-lg py-gutter-xs rounded-full font-label text-label-sm">Todas</button>
+        <button type="button" role="tab" aria-selected="false" data-filter="active" class="filter-tab bg-surface-card text-ink-muted border border-outline-subtle px-gutter-lg py-gutter-xs rounded-full font-label text-label-sm">Activas</button>
+        <button type="button" role="tab" aria-selected="false" data-filter="done" class="filter-tab bg-surface-card text-ink-muted border border-outline-subtle px-gutter-lg py-gutter-xs rounded-full font-label text-label-sm">Finalizadas</button>
+      </div>
+
+      <!-- History List -->
+      <section aria-label="Listado de solicitudes" class="flex flex-col gap-gutter-md">
+
+        <!-- Active Request -->
+        <a href="../client-tracking/SeguimientoEnVivo.html" data-status="active" class="request-card bg-surface-card rounded-lg p-gutter-lg border-2 border-primary/40 shadow-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-11 h-11 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-headline-md">tire_repair</span>
+              </div>
+              <div class="flex flex-col">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-ink">Reparación de pinchazo</h2>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-muted">SOL-#0042 · Honda XR 150</span>
+              </div>
+            </div>
+            <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center bg-warning-container text-on-warning-container px-gutter-md py-gutter-xs rounded-full shrink-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">En camino</span>
+            </span>
+          </div>
+          <div class="flex items-center justify-between text-ink-muted pt-gutter-xs border-t border-outline-subtle">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm">Mecánico: Juan Pérez · 6 min</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-primary tabular-nums">$25.000</span>
+          </div>
+        </a>
+
+        <!-- Completed #40 -->
+        <article data-status="done" class="request-card bg-surface-card rounded-lg p-gutter-lg border border-outline-subtle shadow-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-11 h-11 rounded-md bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+              </div>
+              <div class="flex flex-col">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-ink">Cambio de batería</h2>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-muted">SOL-#0040 · Yamaha MT-03</span>
+              </div>
+            </div>
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center bg-success-container text-on-success-container px-gutter-md py-gutter-xs rounded-full shrink-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Finalizado</span>
+            </span>
+          </div>
+          <div class="flex items-center justify-between text-ink-muted pt-gutter-xs border-t border-outline-subtle">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm">Mecánico: Juan Pérez · 12 dic</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums">$80.000</span>
+          </div>
+        </article>
+
+        <!-- Cancelled #39 -->
+        <article data-status="done" class="request-card bg-surface-card rounded-lg p-gutter-lg border border-outline-subtle shadow-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-11 h-11 rounded-md bg-danger-container text-on-danger-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;">cancel</span>
+              </div>
+              <div class="flex flex-col">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-ink">Mecánica ligera</h2>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-muted">SOL-#0039 · Honda XR 150</span>
+              </div>
+            </div>
+            <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center bg-danger-container text-on-danger-container px-gutter-md py-gutter-xs rounded-full shrink-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Cancelado</span>
+            </span>
+          </div>
+          <div class="flex items-center justify-between text-ink-muted pt-gutter-xs border-t border-outline-subtle">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm">Cancelada por el usuario · 04 dic</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink-muted tabular-nums">$0</span>
+          </div>
+        </article>
+
+        <!-- Completed #38 -->
+        <article data-status="done" class="request-card bg-surface-card rounded-lg p-gutter-lg border border-outline-subtle shadow-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-11 h-11 rounded-md bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+              </div>
+              <div class="flex flex-col">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-ink">Ajuste de cadena y freno</h2>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-muted">SOL-#0038 · Honda XR 150</span>
+              </div>
+            </div>
+            <span data-component-id="badge-success-2" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center bg-success-container text-on-success-container px-gutter-md py-gutter-xs rounded-full shrink-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Finalizado</span>
+            </span>
+          </div>
+          <div class="flex items-center justify-between text-ink-muted pt-gutter-xs border-t border-outline-subtle">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm">Mecánico: Andrés Gómez · 21 nov</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink tabular-nums">$45.000</span>
+          </div>
+        </article>
+
+      </section>
+
+    </main>
+
+    <!-- Floating Bottom Navigation (Client Shell) -->
+    <nav aria-label="Navegación principal" class="fixed bottom-4 inset-x-0 z-30 px-page-margin max-w-md mx-auto">
+      <div class="bg-surface-card border border-outline-subtle rounded-full shadow-lg px-gutter-md py-gutter-sm flex items-center justify-between relative">
+        <a href="../client-home/InicioMotociclista.html" class="flex flex-col items-center gap-0.5 px-gutter-sm py-gutter-xs text-ink-muted hover:text-ink">
+          <span class="material-symbols-outlined text-headline-md">home</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Inicio</span>
+        </a>
+        <a href="../client-motos/MisMotos.html" class="flex flex-col items-center gap-0.5 px-gutter-sm py-gutter-xs text-ink-muted hover:text-ink">
+          <span class="material-symbols-outlined text-headline-md">two_wheeler</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Motos</span>
+        </a>
+
+        <!-- Center FAB -->
+        <a href="../client-request/SolicitarServicio.html" aria-label="Solicitar asistencia" class="-mt-8 w-14 h-14 rounded-full bg-primary hover:bg-primary-hover text-on-primary shadow-lg flex items-center justify-center border-4 border-surface transition-transform duration-state-change">
+          <span class="material-symbols-outlined text-headline-lg">add</span>
+        </a>
+
+        <a href="HistorialSolicitudes.html" class="flex flex-col items-center gap-0.5 px-gutter-sm py-gutter-xs text-primary">
+          <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;">receipt_long</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Solicitudes</span>
+        </a>
+        <a href="../client-profile/PerfilMotociclista.html" class="flex flex-col items-center gap-0.5 px-gutter-sm py-gutter-xs text-ink-muted hover:text-ink">
+          <span class="material-symbols-outlined text-headline-md">person</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Perfil</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll('.filter-tab');
+      const cards = document.querySelectorAll('.request-card');
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => {
+            t.className = 'filter-tab bg-surface-card text-ink-muted border border-outline-subtle px-gutter-lg py-gutter-xs rounded-full font-label text-label-sm';
+            t.setAttribute('aria-selected', 'false');
+          });
+          tab.className = 'filter-tab bg-ink text-on-ink px-gutter-lg py-gutter-xs rounded-full font-label text-label-sm';
+          tab.setAttribute('aria-selected', 'true');
+          const filter = tab.dataset.filter;
+          cards.forEach((c) => {
+            if (filter === 'all' || c.dataset.status === filter) {
+              c.removeAttribute('hidden');
+            } else {
+              c.setAttribute('hidden', '');
+            }
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,5 +1,9 @@
 # Monitoreo Detallado de Cambios - Panku
 
+> ⚠️ **Archivo histórico.** Es la salida de un watcher de archivos ejecutado el **2026-06-16**.
+> No refleja el estado actual del proyecto ni representa riesgos vigentes. Se conserva solo como
+> trazabilidad. Para el estado actual ver [`AGENTS.md`](AGENTS.md) y [`CHANGELOG.md`](CHANGELOG.md).
+
 | Timestamp | Evento | Ruta | Detalle |
 |-----------|--------|------|---------|
 | 2026-06-16 11:08:10 | MODIFIED | /home/carlosjsanchez/Git_sanrafaeldesarrollo/Panku/backend/.env | size 1216

@@ -6,6 +6,7 @@ import '../../providers/service_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../../data/models/payment_model.dart';
 import '../../../core/network/api_exception.dart';
+import '../../themes/app_theme.dart';
 
 class PaymentScreen extends ConsumerStatefulWidget {
   final int requestId;
@@ -174,7 +175,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.cloud_off_rounded, size: 48, color: Colors.grey),
+              const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.textSecondary),
               const SizedBox(height: 8),
               const Text(
                 'No pudimos cargar la información del pago',
@@ -184,7 +185,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
               const SizedBox(height: 4),
               Text(
                 e is ApiException ? e.message : 'Verifica tu conexión',
-                style: const TextStyle(color: Colors.grey, fontSize: 13),
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -203,27 +204,27 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
 
     switch (payment.status) {
       case 'completed':
-        statusColor = Colors.green;
+        statusColor = AppColors.success;
         statusIcon = Icons.check_circle;
         statusText = 'Pago completado';
         break;
       case 'pending':
-        statusColor = Colors.orange;
+        statusColor = AppColors.warning;
         statusIcon = Icons.schedule;
         statusText = 'Pago pendiente';
         break;
       case 'failed':
-        statusColor = Colors.red;
+        statusColor = AppColors.danger;
         statusIcon = Icons.error;
         statusText = 'Pago fallido';
         break;
       case 'refunded':
-        statusColor = Colors.purple;
+        statusColor = AppColors.purple;
         statusIcon = Icons.replay;
         statusText = 'Pago reembolsado';
         break;
       default:
-        statusColor = Colors.grey;
+        statusColor = AppColors.textSecondary;
         statusIcon = Icons.help;
         statusText = payment.status;
     }
@@ -253,7 +254,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
               const SizedBox(height: 8),
               Text(
                 'Transacción: ${payment.transactionId}',
-                style: TextStyle(color: Colors.grey[600]),
+                style: const TextStyle(color: AppColors.textSecondary),
               ),
             ],
             const SizedBox(height: 32),
@@ -288,7 +289,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('No se pudo abrir la pasarela de pago'),
-                backgroundColor: Colors.red,
+                backgroundColor: AppColors.danger,
               ),
             );
           }
@@ -301,7 +302,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Redirigiendo a pasarela de pago...'),
-            backgroundColor: Colors.blue,
+            backgroundColor: AppColors.primary,
           ),
         );
       }
@@ -309,8 +310,10 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              e is ApiException ? e.message : 'No se pudo iniciar el pago',
+            ),
+            backgroundColor: AppColors.danger,
           ),
         );
       }
@@ -396,7 +399,7 @@ class _PaymentMethodCard extends StatelessWidget {
                   Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
                   Text(
                     subtitle,
-                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                   ),
                 ],
               ),

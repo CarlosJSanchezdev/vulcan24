@@ -42,6 +42,26 @@ class AuthRepository {
     return User.fromJson(response.data);
   }
 
+  /// F6: perfil editable (PUT /auth/me). Solo se envían los campos indicados;
+  /// `primaryVehicleId == 0` limpia la moto principal.
+  Future<User> updateProfile({
+    String? name,
+    String? phone,
+    String? password,
+    String? currentPassword,
+    int? primaryVehicleId,
+  }) async {
+    final response = await _apiClient.put('/auth/me', data: {
+      if (name != null) 'name': name,
+      if (phone != null) 'phone': phone,
+      if (password != null) 'password': password,
+      if (currentPassword != null) 'current_password': currentPassword,
+      if (primaryVehicleId != null) 'primary_vehicle_id': primaryVehicleId,
+    });
+    return User.fromJson(
+        (response.data as Map<String, dynamic>)['user'] as Map<String, dynamic>);
+  }
+
   Future<String> refreshToken() async {
     final response = await _apiClient.post('/auth/refresh');
     final newToken = response.data['token'];

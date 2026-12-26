@@ -57,6 +57,7 @@ sequenceDiagram
 
 ### Dependencias principales (`pubspec.yaml`)
 
+- `flutter_localizations` (SDK) — textos internos de Material/Cupertino en español
 - `flutter_riverpod: ^2.4.9`
 - `go_router: ^13.0.0`
 - `dio: ^5.4.0`
@@ -65,7 +66,7 @@ sequenceDiagram
 - `flutter_local_notifications: ^16.3.0`
 - `firebase_core: ^3.8.0`
 - `firebase_messaging: ^15.1.0`
-- `intl: ^0.18.1`
+- `intl: ^0.19.0` — 0.19.0 es la versión exacta que fija `flutter_localizations` en Flutter 3.24; con `^0.18.1` la resolución falla
 - `cached_network_image: ^3.3.1`
 - `flutter_secure_storage: ^9.0.0`
 - `json_annotation: ^4.8.1`
@@ -74,6 +75,7 @@ sequenceDiagram
 - `url_launcher: ^6.2.4`
 - `flutter_map: ^7.0.2`
 - `latlong2: ^0.9.1`
+- `collection: ^1.18.0` — `technician_tracking_screen.dart` usa `firstWhereOrNull`; el import no estaba declarado y `dart fix` lo detectó
 
 Dev-dependencies: `flutter_lints`, `build_runner`, `json_serializable`, `freezed`.
 
@@ -90,8 +92,13 @@ Dev-dependencies: `flutter_lints`, `build_runner`, `json_serializable`, `freezed
 - `RoadAssistApp` es un `ConsumerWidget` que retorna `MaterialApp.router` con:
   - `title`: `'RoadAssist Colombia'`
   - `theme`: `AppTheme.lightTheme`
+  - `locale`: `const Locale('es', 'CO')` — fijo, la app es solo en español
+  - `supportedLocales`: `[Locale('es','CO'), Locale('es')]`
+  - `localizationsDelegates`: `GlobalMaterialLocalizations`, `GlobalWidgetsLocalizations`, `GlobalCupertinoLocalizations`
   - `routerConfig`: `routerProvider` (go_router)
   - `debugShowCheckedModeBanner: false`
+
+> **Por qué el locale explícito:** sin `localizationsDelegates` Material usa `DefaultMaterialLocalizations`, que está en inglés. El usuario oiría "cut", "paste", "dismiss" del lector de pantalla y vería botones de diálogo en inglés dentro de una app en español. Fijar `locale` evita además depender del idioma del dispositivo.
 
 ### Comandos (documentados en `AGENTS.md`)
 
@@ -115,8 +122,8 @@ Limitación de entorno (según `AGENTS.md`): no hay Flutter en PATH, usar `$HOME
 ```dart
 class ApiConstants {
   static String get baseUrl {
-    if (kIsWeb) return 'http://localhost:8000/api';
-    return 'http://10.0.2.2:8000/api';   // emulador Android → host
+    if (kIsWeb) return 'http://localhost:8001/api';
+    return 'http://10.0.2.2:8001/api';   // emulador Android → host
   }
   static const Duration timeout = Duration(seconds: 30);
 }
@@ -127,8 +134,8 @@ class StorageKeys {
 }
 ```
 
-- **Web**: `http://localhost:8000/api`
-- **Android (emulador)**: `http://10.0.2.2:8000/api`
+- **Web**: `http://localhost:8001/api` (Go; override con `--dart-define=API_BASE_URL=...`)
+- **Android (emulador)**: `http://10.0.2.2:8001/api`
 - Timeout global: 30s (connect y receive).
 
 ---
@@ -209,14 +216,18 @@ lib/
     ├── screens/
     │   ├── auth/        (LoginScreen, RegisterScreen)
     │   ├── client/      (HomeScreen, RequestServiceScreen, RequestDetailScreen,
-    │   │                 MyVehiclesScreen, TechnicianTrackingScreen, PaymentScreen)
-    │   ├── technician/  (TechnicianHomeScreen, TechnicianRequestDetailScreen)
+    │   │                 MyVehiclesScreen, ServiceRequestsScreen,
+    │   │                 TechnicianTrackingScreen, PaymentScreen)
+    │   ├── profile/     (ProfileScreen — pestaña Perfil)
+    │   ├── technician/  (TechnicianHomeScreen, TechnicianAvailableScreen,
+    │   │                 TechnicianMyRequestsScreen, TechnicianRequestDetailScreen)
     │   ├── service_center/ (ServiceCenterHomeScreen)
     │   └── admin/       (AdminHomeScreen, AdminServicesScreen,
     │                      AdminUsersScreen, AdminTariffsScreen)
     ├── themes/app_theme.dart
-    └── widgets/ (location_picker, status_badge, empty_state,
-                  section_header, metric_card)
+    └── widgets/ (app_bottom_nav, request_card, technician_cards,
+                  technician_quick_sheet, location_picker, status_badge,
+                  empty_state, section_header, metric_card)
 ```
 
 ---
@@ -369,6 +380,8 @@ Providers de repositorios (todos `Provider`):
 | `/request-service` | `RequestServiceScreen` | |
 | `/request/:id` | `RequestDetailScreen(requestId: int.parse)` | |
 | `/vehicles` | `MyVehiclesScreen` | |
+| `/emergency-contacts` | `EmergencyContactsScreen` | F6: CRUD de contactos de emergencia (Moto SOS) |
+| `/sos` | `SosScreen` | F6: alerta Moto SOS activa, ubicación, aviso a contactos y finalizar |
 | `/technician/request/:id` | `TechnicianRequestDetailScreen` | |
 | `/admin/services` | `AdminServicesScreen` | |
 | `/admin/tariffs` | `AdminTariffsScreen` | |
@@ -380,6 +393,8 @@ Providers de repositorios (todos `Provider`):
 
 - `servicesProvider` = `FutureProvider<List<Service>>` → `getServices()`.
 - `vehiclesProvider` = `FutureProvider<List<Vehicle>>` → `getVehicles()`.
+- `emergencyContactsProvider` (`sos_provider.dart`) = `FutureProvider<List<EmergencyContact>>`.
+- `sosStatusProvider` (`sos_provider.dart`) = `FutureProvider<SosStatus>` (alerta activa + contactos).
 - `serviceRequestsProvider` = `StateNotifierProvider<ServiceRequestsNotifier, AsyncValue<List<ServiceRequest>>>`.
 
 **`ServiceRequestsNotifier`**:
@@ -409,19 +424,35 @@ Providers de repositorios (todos `Provider`):
 
 ### `lib/presentation/themes/app_theme.dart`
 
-`AppColors` (constantes):
-- `primary = 0xFF085FFF`
+`AppColors` (constantes). Los valores de acento se usan como color de texto e icono
+sobre fondos claros, así que cumplen **WCAG 2.2 AA 1.4.3** (el ratio medido va anotado):
+
+- `primary = 0xFF085FFF` (5.13:1 sobre blanco)
 - `primaryLight = 0xFFE3F2FD`
-- `secondary = 0xFFFF6F00`
+- `secondary = 0xFFC2410C` (5.18:1 sobre blanco) — antes `0xFFFF6F00` (2.79:1)
 - `secondaryLight = 0xFFFFF3E0`
-- `success = 0xFF2E7D32`
-- `danger = 0xFFC62828`
-- `warning = 0xFFF9A825`
-- `surface = 0xFFFAFAFA`
+- `success = 0xFF2E7D32` (5.13:1 sobre blanco)
+- `successLight = 0xFFE8F5E9`
+- `danger = 0xFFC62828` (5.62:1 sobre blanco)
+- `dangerLight = 0xFFFFEBEE`
+- `warning = 0xFF8F6B00` (4.92:1 sobre blanco) — antes `0xFFF9A825` (1.97:1)
+- `warningLight = 0xFFFFF8E1`
+- `surface = 0xFFF3F4F6` (60 % de la paleta; la tarjeta blanca separa **1.10:1**; antes `0xFFFAFAFA` daba 1.05:1)
 - `card = Colors.white`
-- `textPrimary = 0xFF212121`
-- `textSecondary = 0xFF757575`
-- `divider = 0xFFEEEEEE`
+- `textPrimary = 0xFF111827` (16.12:1 sobre `surface`, 17.74:1 sobre blanco; antes `0xFF212121`)
+- `textSecondary = 0xFF4B5563` (6.87:1 sobre `surface`, 7.56:1 sobre blanco; antes `0xFF5F5F5F`, 6.12:1)
+- `brandAccent = 0xFF6C4CE0` (FAB central de la barra inferior; blanco 5.60:1, sobre `surface` 5.09:1)
+
+> **Paleta (decisión):** #10 *Minimalista Urbano* adaptada a la marca: 60 % `#F3F4F6`, 30 % tinta `#111827`/`#4B5563`, 10 % acento `#085FFF` (marca) y `#6C4CE0` (FAB). Solo su acento pasa AA como texto sobre fondo claro y con blanco encima. Ver `AGENTS.md` → "Paleta de color (decisión)" y `docs/mockups/paleta_recomendada.png`.
+- `divider = 0xFFEEEEEE` (solo separadores decorativos de 1px)
+- `inputBorder = 0xFF8A8A8A` (3.45:1 sobre blanco) — borde de los campos de texto; cumple WCAG 1.4.11, que exige 3:1 para componentes de UI. `divider` daba 1.16:1 y no era perceptible sobre el fondo blanco del input
+- `successDark = 0xFF1B5E20` (7.00:1 sobre `successLight`) — texto oscuro para fondos verdes claros
+- `purple = 0xFF6A1B9A` (7.06:1 con blanco encima) y `purpleLight = 0xFFF3E5F5`
+- `teal = 0xFF00696F` (6.46:1 con blanco encima) y `tealLight = 0xFFE0F7FA`
+- `navy = 0xFF0B3D91` (10.04:1 con blanco encima) — texto oscuro para `primaryLight`
+- `rating = 0xFFB45309` (5.02:1) — estrella de calificación; `Colors.amber` daba 1.63:1
+
+> **Regla del proyecto:** ningún `Colors.*` de Material en pantallas (solo `Colors.white`/`Colors.black` sobre fondos de marca o blancos). El barrido de unificación reemplazó 149 usos en 14 archivos; los ratios de cada par están verificados por `test/accessibility_test.dart`.
 
 `AppTheme.lightTheme`:
 - `useMaterial3: true`, `scaffoldBackgroundColor: surface`.
@@ -452,23 +483,78 @@ Providers de repositorios (todos `Provider`):
 
 El redirect del `GoRouter` garantiza que sin sesión -> `/login`.
 
+### 10.1 Barra inferior móvil (`< 768 px`)
+
+En móvil cada pantalla de pestaña declara
+`bottomNavigationBar: const AppBottomNav(current: AppTab.x)`. La barra lee el rol de
+`authStateProvider` y configura etiquetas, rutas y acción central:
+
+| Rol | Tabs (izq → der) | Centro (acción) |
+|---|---|---|
+| `client` | Inicio · Vehículos · **[Solicitar]** · Solicitudes · Perfil | `push('/request-service')` |
+| `technician` | Inicio · Disponibles · **[Ubicación]** · Mis solicitudes · Perfil | hoja rápida: disponibilidad + actualizar ubicación |
+| `admin` | Inicio · Usuarios · **[Tarifas]** · Servicios · Perfil | `push('/admin/tariffs')` |
+| `service_center` | Inicio · Perfil | — (sin FAB) |
+
+- En escritorio (`>= 768 px`) la barra no se renderiza y se conserva la navegación
+  previa (AppBar + accesos de cada home; el avatar de Inicio y el icono de perfil de
+  técnico/admin/centro abren `/profile`; "Mis Solicitudes"/"Ver todas" abren `/requests`).
+- Las pestañas navegan con `context.go` a rutas planas (`/`, `/vehicles`, `/requests`,
+  `/profile`, `/technician/available`, `/technician/requests`, `/admin/users`,
+  `/admin/services`); el centro usa `context.push` (no es una pestaña).
+- Al cambiar de pestaña la pantalla se reconstruye (no hay `StatefulShellRoute`): el
+  polling de Inicio se reinicia y el scroll no se conserva. Ver `AGENTS.md` → Pendiente 36.
+- Detalle visual, semántica y tests: `AGENTS.md` → "Navegación móvil — barra inferior".
+
 ---
 
 ## 11. Widgets reutilizables (`lib/presentation/widgets`)
 
+### `AppBottomNav` (`app_bottom_nav.dart`)
+Barra blanca flotante redondeada (radio 24) dibujada con `CustomPainter`
+(`_NavBarPainter` + `buildBarPath`): recorta un círculo central de radio 44 en el borde
+superior con `arcToPoint` (**no** `Path.combine`: el renderer HTML no lo implementa y
+lanzaría `UnimplementedError` al pintar) y deja ver `AppColors.surface`; el FAB central (60 px)
+sobresale 28 px con gradiente `#7B5CF0 → #6C4CE0`. Pestaña activa = indicador 22×4 +
+icono relleno + label en negrita; labels en caja de 16 px con `FittedBox` (200 % sin
+desbordar). Cada pestaña es un nodo `Semantics(container, button, selected, label,
+onTap)` con `excludeSemantics`; el FAB expone `semanticsLabel`. Keys:
+`bottom_nav_{inicio|segunda|tercera|perfil}` y `bottom_nav_center`.
+`kMobileNavBreakpoint = 768`; `isMobileNavWidth(context)` decide visibilidad.
+
+### `TechnicianQuickSheet` (`technician_quick_sheet.dart`)
+Hoja modal del botón central del técnico: `SwitchListTile` "Disponible para
+solicitudes" (`technicianRepositoryProvider.updateStatus`) y "Actualizar ubicación"
+(`Geolocator` + `updateLocation`), con mensaje inline y `refreshUser()` para
+sincronizar `authState`.
+
+### `RequestCard` (`request_card.dart`)
+Tarjeta de solicitud del cliente (icono de estado, servicio, `Solicitud #id`, técnico y
+`StatusBadge`); usada en la pestaña Solicitudes (y disponible para reutilizar).
+
+### `TechnicianAvailableRequestCard` / `TechnicianMyRequestCard` (`technician_cards.dart`)
+Tarjetas del técnico para "Disponibles" (con botón Aceptar y estado de carga) y "Mis
+solicitudes" (navega a `/technician/request/:id`). Compartidas por Inicio y las
+pestañas del técnico.
+
 ### `StatusBadge`
 Widget + métodos estáticos:
-- `getColor(status)` → retornos por valor de estado (ver tabla `status_badge.dart:11-29`).
+- `getColor(status)` → color de **texto e icono**, con ratio >= 4.5:1 sobre `getBackgroundColor(status)`.
+- `getBackgroundColor(status)` → fondo claro y fijo del badge (usa los tokens `*Light` de `AppColors`).
 - `getLabel(status)` → `'Pendiente'`, `'Asignado'`, `'En camino'`, `'En sitio'`, `'En proceso'`, `'Finalizado'`, `'Cancelado'`.
 - `getIcon(status)` → `schedule_rounded`, `person_pin_rounded`, `directions_car_rounded`, `location_on_rounded`, `build_rounded`, `check_circle_rounded`, `cancel_rounded`, default `help_outline_rounded`.
 
-Render: contenedor con color a 12% opacidad, icono + texto, variantes `small` (padding 8/4, font 11) o normal (padding 12/6, font 13).
+Render: contenedor con el fondo de `getBackgroundColor` (sólido, no `withOpacity`), icono + texto envueltos en `MergeSemantics` para exponerse como un único nodo, variantes `small` (padding 8/4, font 11) o normal (padding 12/6, font 13).
+
+> Accesibilidad: los 7 estados cumplen 4.5:1 (el texto es de 11–13 px, es decir texto normal). Antes el fondo se generaba con `color.withOpacity(0.12)` sobre el propio color y solo 2 de 7 estados alcanzaban el umbral (`pending` llegaba a 1.82:1).
 
 ### `EmptyState`
 Props: `icon`, `title`, `subtitle?`, `actionLabel?`, `onAction?`. Caja circular de 96 con fondo `primary.withOpacity(0.08)` e icono 48. Opcional botón `ElevatedButton.icon` si hay `actionLabel` y `onAction`.
 
 ### `SectionHeader`
 Fila con `title` (18/w700, `textPrimary`) y opcional `TextButton` (si `actionLabel` y `onAction`), foreground `primary`, padding cero.
+
+> Accesibilidad: el título va en `Expanded` para que se ajuste en varias líneas en vez de desbordar el `Row` cuando el texto crece (WCAG 1.4.4; al 200% no cabía junto al botón de acción). El `TextButton` solo anula el `padding` para alinear a la derecha; **no** se usa `minimumSize: Size(0,0)` ni `MaterialTapTargetSize.shrinkWrap`, porque reducían el área táctil a ~20px de alto e incumplían WCAG 2.2 AA 2.5.8 (mínimo 24×24) y la guía de 48×48.
 
 ### `MetricCard`
 `Expanded` con contenedor de fondo `color.withOpacity(0.08)` y radius 12. Icono 24, valor 22/w700, label 11/textSecondary.
@@ -492,10 +578,12 @@ Props: `initialLatitude?`, `initialLongitude?`, `technicians: List<Technician> =
 ### 12.1 Auth
 
 #### `LoginScreen` (`auth/login_screen.dart`)
-`ConsumerStatefulWidget`. Form con `email` y `password` (valida que no esté vacío y que el correo contenga `@`). Toggle `obscurePassword`. Muestra bloque de error `'Credenciales inválidas'` si `authState.error != null`. Botón `ElevatedButton` con spinner en `isLoading`. Link inferior a `/register`. Logo `assets/images/logo_principal.png` (height 120).
+`ConsumerStatefulWidget`. Form con `email` y `password` (valida que no esté vacío y que el correo contenga `@`). Toggle `obscurePassword`. Muestra bloque de error `'Credenciales inválidas'` si `authState.error != null` (envuelto en `Semantics(liveRegion: true)` para que se anuncie). Botón `ElevatedButton` con spinner en `isLoading`. Enlace inferior a `/register` en un `Wrap` con `TextButton`. Logo `assets/images/logo_principal.png` (height 120, `excludeFromSemantics`).
 
 #### `RegisterScreen` (`auth/register_screen.dart`)
-`ConsumerStatefulWidget`. Campos: `name`, `email`, `phone` (opcional), `password` (min 6), `confirmPassword` (coincidencia). AppBar con back a `/login`. Logo `assets/images/icon_color.png` (height 80). Llama `authStateProvider.notifier.register(...)` sin `role` (default `client`). En caso de error muestra `'Error al registrar. Intente nuevamente.'`.
+`ConsumerStatefulWidget`. Campos: `name`, `email`, `phone` (opcional), `password` (min 6), `confirmPassword` (coincidencia). AppBar con back a `/login` (`tooltip`). Logo `assets/images/icon_color.png` (height 80, `excludeFromSemantics`). Llama `authStateProvider.notifier.register(...)` sin `role` (default `client`). En caso de error muestra un banner persistente en `liveRegion`.
+
+> En ambas pantallas el enlace al otro formulario usa `Wrap` + `TextButton` en vez de `Row` + `GestureDetector`: con el texto al 200% el `Row` desbordaba (55px y 168px medidos) y el `GestureDetector` sobre un `Text` no aportaba semántica de botón ni área táctil de 48.
 
 ---
 
@@ -600,15 +688,35 @@ Web: `web/favicon.png`, `web/icons/`, `web/manifest.json`, `web/index.html`, `we
 
 ## 14. Tests (`frontend/test/`)
 
-3 archivos:
+6 archivos:
 
-1. `widget_test.dart` — test widget básico (1 test según AGENTS.md).
-2. `api_exception_test.dart` — 7 tests cubriendo `ApiException.fromDioError` para cada `DioExceptionType` y formatos de respuesta (`error`, `errors`, `message`).
+1. `widget_test.dart` — test widget básico (1 test).
+2. `api_exception_test.dart` — 8 tests cubriendo `ApiException.fromDioError` para cada `DioExceptionType` y formatos de respuesta (`error`, `errors`, `message`, y el caso específico de `500`).
 3. `service_request_model_test.dart` — 4 tests cubriendo `ServiceRequest.fromJson` (status, numeric parse, relations, `statusDisplayName`).
+4. `accessibility_test.dart` — 12 tests. Cubre el **sistema de diseño** con el tema y la localización reales:
+   - **Ratios WCAG de la paleta como números puros** (5 tests, sin renderizar): los 7 pares de `StatusBadge`, texto claro sobre los fondos de marca, `textSecondary` sobre blanco y `surface`, `inputBorder` a 3:1 (1.4.11) y los acentos sobre sus `*Light`. Cualquier cambio de color que rompa un umbral falla aquí aunque el widget afectado no esté en el test.
+   - `es_CO` soportado por los delegates y `MaterialLocalizations` resuelto como `GlobalMaterialLocalizations` (no el default inglés).
+   - `textContrastGuideline` sobre los 7 estados de `StatusBadge` y sobre una muestra del sistema de diseño (badges, `MetricCard`, `SectionHeader`, botones, `TextField`, `EmptyState`).
+   - `labeledTapTargetGuideline` (todo control con nombre accesible) y `androidTapTargetGuideline` (área táctil mínima).
+   - Un **control negativo**: verifica que la guía *sí* falla con un `IconButton` sin `tooltip`, para que los tests positivos no sean vacuos.
 
-Total: 12 tests (según AGENTS.md).
+   > No cubre pantallas completas a propósito: dependen de red, `flutter_secure_storage` y Firebase, lo que haría el test no determinista. Esa verificación se hace con TalkBack/VoiceOver en dispositivo.
+
+5. `form_errors_test.dart` — 3 tests. Fija el patrón de **errores de formulario**: monta `RequestServiceScreen` con `vehiclesProvider`/`servicesProvider` sobrescritos (determinista, sin red) y verifica que al enviar sin selección aparecen **errores inline persistentes** junto a cada sección (no uno por intento), que sobreviven a la duración de un SnackBar, que **no se usa `SnackBar`** como canal de validación, que existen en el árbol de semántica como `liveRegion` y que al corregir un campo solo desaparece su error.
+
+6. `text_scaling_test.dart` — 12 tests. Renderiza el sistema de diseño, `LoginScreen`, `RegisterScreen` y `RequestServiceScreen` a **100%, 150% y 200%** (`textScaleFactorTestValue`) y falla ante cualquier `RenderFlex overflowed` recogido con `takeException()`. Cubre WCAG 2.2 AA 1.4.4 (Redimensionar texto). Para las pantallas de auth sobrescribe `apiClientProvider` con un cliente sin almacenamiento: el constructor de `AuthNotifier` llama a `getToken()` sin try/catch y `flutter_secure_storage` no tiene plugin en test.
+
+**Total: 40 tests. Ejecución verificada: 40 pasan, 0 fallan** (`flutter test` → exit code 0).
+
+> ℹ️ En Sprint 10 se reescribieron los mensajes de `ApiException`
+> (`lib/core/network/api_exception.dart`) y 2 aserciones de este archivo quedaron desactualizadas,
+> dejando `frontend.yml` en rojo. Se corrigieron: el test de timeout valida el mensaje actual, el de
+> "formato desconocido" ahora usa **503** para ejercitar de verdad la rama genérica (500 tiene caso
+> propio) y se añadió cobertura para el mensaje específico de 500.
 
 Configuración lint: `analysis_options.yaml` incluye `package:flutter_lints/flutter.yaml`, sin reglas custom.
+`flutter analyze` reporta **1 info, 0 warnings/errors** (verificado). Ojo: `flutter analyze` **sale
+con código 1 si hay infos**; el workflow usa `--no-fatal-infos`.
 
 ---
 
@@ -641,10 +749,10 @@ Según AGENTS.md:
 ## 17. Inconsistencias detectadas
 
 1. **`notificationServiceProvider` se referencia antes de declararse** en `auth_provider.dart` (línea 40 `ref.read(notificationServiceProvider)` vs línea 48 `final notificationServiceProvider = ...`). Riverpod lo permite por lazy, pero el orden es confuso.
-2. **`vehiclesProvider` duplic**: definido en `presentation/providers/service_provider.dart` y redeclarado en `presentation/screens/client/my_vehicles_screen.dart` con el mismo nombre. Si se importan ambos archivos en un tercero, hay conflicto de nombres (los Providers son valores top-level).
+2. ~~**`vehiclesProvider` duplic**~~ ✅ (F6): `my_vehicles_screen.dart` ya no redeclara el provider; importa el de `presentation/providers/service_provider.dart` (una sola fuente de verdad, invalidaciones coherentes entre Inicio, Perfil y Mis motos).
 3. **`PaymentModel.toJson()`** expone `service_request_id`, `method`, `payment_gateway` pero **no** `amount` ni `status`; el backend las asigna. El `Payment.fromJson` las espera en la respuesta. Consistencia parcial.
 4. **`ServiceRequest.props`** (Equatable) **no incluye relaciones** (`vehicle`, `service`, `technician`, `user`, `payment`); si el backend devuelve la misma request con relaciones cargadas distintas, `select` no detectará el cambio y no se reconstruirá. Inconsistencia entre modelo de reactividad y datos serializados.
-5. **`ServiceRequestModel.statusDisplayName`** traduce estados a español, pero `StatusBadge.getLabel` y los `_StatusChip` locales (en `RequestDetailScreen` y `TechnicianTrackingScreen`) los duplican en español. Triplicación de lógica.
+5. ~~**`ServiceRequestModel.statusDisplayName`** traduce estados a español, pero `StatusBadge.getLabel` y los `_StatusChip` locales los duplican.~~ ✅ **Resuelto (parcialmente):** el mapeo **estado → color** ya es único — las 3 copias locales (`_StatusChip` en `RequestDetailScreen`, `_buildStatusChip` en `TechnicianTrackingScreen` y `TechnicianRequestDetailScreen`, más `_getStatusColor` en `AdminHomeScreen`) delegan ahora en `StatusBadge`. Sigue habiendo dos fuentes para el **texto**: `ServiceRequest.statusDisplayName` y `StatusBadge.getLabel`.
 6. **`AdminUsersScreen`** no expone `admin` en el selector, lo que impide ascender a admin desde la UI aunque el backend lo permite; posibles inconsistencias UX/backend.
 7. **`ServiceCenterHomeScreen`** muestra campos y métricas **hardcodeados** (`'Técnicos': 3`, etc.), lo que no refleja datos reales; la API no expone endpoints de service_center específicos documentados.
 8. **`main.dart`** no inicializa Firebase en web, pero `NotificationService.initialize` se invoca en nativo sin pasar `onMessageReceived`; las notificaciones foreground se loggean (`debugPrint`) y se delegan a `onMessageReceived?.call`, pero el `AuthNotifier` no registra un callback `onMessageReceived`. El flujo de notificación visual no está cableado.

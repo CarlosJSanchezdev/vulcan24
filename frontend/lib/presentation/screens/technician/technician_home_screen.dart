@@ -5,13 +5,15 @@ import 'package:go_router/go_router.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/service_provider.dart';
-import '../../../data/models/service_request_model.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../data/models/service_request_model.dart';
+import '../../../core/services/browser_notification.dart';
 import '../../themes/app_theme.dart';
-import '../../widgets/status_badge.dart';
-import '../../widgets/empty_state.dart';
-import '../../widgets/metric_card.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/section_header.dart';
+import '../../widgets/ui.dart';
+import '../../widgets/app_bottom_nav.dart';
+import '../../widgets/technician_cards.dart';
 
 class TechnicianHomeScreen extends ConsumerStatefulWidget {
   const TechnicianHomeScreen({super.key});
@@ -27,6 +29,7 @@ class _TechnicianHomeScreenState extends ConsumerState<TechnicianHomeScreen>
   bool _isTogglingStatus = false;
   bool _availability = false;
   bool _initialized = false;
+  bool? _lastServerAvailability;
   int? _acceptingRequestId;
   Timer? _pollTimer;
   Set<int> _previousPendingIds = {};
@@ -36,6 +39,8 @@ class _TechnicianHomeScreenState extends ConsumerState<TechnicianHomeScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // P4 fase 1: aviso del navegador cuando entra una solicitud nueva.
+    BrowserNotification.ensurePermission();
     _startPolling();
     _pollTick();
   }
@@ -62,6 +67,10 @@ class _TechnicianHomeScreenState extends ConsumerState<TechnicianHomeScreen>
     if (!_isFirstPoll) {
       final newIds = currentPendingIds.difference(_previousPendingIds);
       if (newIds.isNotEmpty) {
+        BrowserNotification.show(
+          'Nueva solicitud disponible',
+          body: 'Hay ${newIds.length} solicitud(es) cerca de ti.',
+        );
         _showSnackBar('Nueva solicitud disponible');
       }
     }
@@ -93,293 +102,312 @@ class _TechnicianHomeScreenState extends ConsumerState<TechnicianHomeScreen>
     final requestsAsync = ref.watch(serviceRequestsProvider);
     final user = authState.user;
 
-    if (!_initialized) {
-      _availability = user?.technicianAvailability ?? false;
+    // Sincroniza la disponibilidad con el estado de auth: la hoja rápida del
+    // botón central (y el propio toggle) llaman a refreshUser().
+    final serverAvailability = user?.technicianAvailability;
+    if (!_initialized ||
+        (!_isTogglingStatus &&
+            serverAvailability != null &&
+            serverAvailability != _lastServerAvailability)) {
+      _availability = serverAvailability ?? false;
+      _lastServerAvailability = serverAvailability;
       _initialized = true;
     }
 
     return Scaffold(
-      appBar: AppBar(
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Image.asset(
-            'assets/images/icon_black.png',
-            height: 36,
-          ),
-        ),
-        leadingWidth: 56,
-        title: Row(
-          children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: AppColors.success,
-              child: Text(
-                user?.name.substring(0, 1).toUpperCase() ?? 'T',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    user?.name.split(' ').first ?? 'Técnico',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: _availability
-                              ? AppColors.success
-                              : AppColors.textSecondary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        _availability ? 'Disponible' : 'No disponible',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: _availability
-                              ? AppColors.success
-                              : AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Actualizar',
-            onPressed: () {
-              ref.read(serviceRequestsProvider.notifier).loadRequests();
-              _pollTick();
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout_rounded),
-            onPressed: () async {
-              await ref.read(authStateProvider.notifier).logout();
-              if (context.mounted) context.go('/login');
-            },
-          ),
-        ],
-      ),
       body: RefreshIndicator(
         onRefresh: () =>
             ref.read(serviceRequestsProvider.notifier).loadRequests(),
-        child: SingleChildScrollView(
+        child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Row(
                 children: [
-                  MetricCard(
-                    icon: Icons.pending_actions_rounded,
-                    value: requestsAsync.maybeWhen(
-                      data: (r) => r
-                          .where((e) =>
-                              e.status == 'pending' && e.technicianId == null)
-                          .length
-                          .toString(),
-                      orElse: () => '0'),
-                    label: 'Disponibles',
-                    color: AppColors.warning,
-                  ),
-                  const SizedBox(width: 12),
-                  MetricCard(
-                    icon: Icons.build_rounded,
-                    value: requestsAsync.maybeWhen(
-                      data: (r) => r
-                          .where((e) =>
-                              e.technicianId == user?.technicianId &&
-                              ['on_way', 'on_site', 'in_progress']
-                                  .contains(e.status))
-                          .length
-                          .toString(),
-                      orElse: () => '0'),
-                    label: 'En proceso',
-                    color: AppColors.primary,
-                  ),
-                  const SizedBox(width: 12),
-                  MetricCard(
-                    icon: Icons.check_circle_rounded,
-                    value: requestsAsync.maybeWhen(
-                      data: (r) => r
-                          .where((e) =>
-                              e.technicianId == user?.technicianId &&
-                              e.status == 'finished')
-                          .length
-                          .toString(),
-                      orElse: () => '0'),
-                    label: 'Hechos',
-                    color: AppColors.success,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: _ActionChip(
-                      icon: _isUpdatingLocation
-                          ? Icons.hourglass_top_rounded
-                          : Icons.my_location_rounded,
-                      label: _isUpdatingLocation
-                          ? 'Actualizando...'
-                          : 'Ubicación',
-                      color: AppColors.primary,
-                      isLoading: _isUpdatingLocation,
-                      onTap: _isUpdatingLocation ? null : _updateLocation,
+                  Semantics(
+                    button: true,
+                    label: 'Ver perfil',
+                    excludeSemantics: true,
+                    child: InkWell(
+                      onTap: () => context.push('/profile'),
+                      customBorder: const CircleBorder(),
+                      child: CircleAvatar(
+                        radius: 22,
+                        backgroundColor: AppColors.textPrimary,
+                        child: Text(
+                          user?.name.substring(0, 1).toUpperCase() ?? 'T',
+                          style: const TextStyle(
+                              color: AppColors.onDark,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 17),
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: _ActionChip(
-                      icon: _availability
-                          ? Icons.toggle_on_rounded
-                          : Icons.toggle_off_rounded,
-                      label: _isTogglingStatus
-                          ? 'Cambiando...'
-                          : (_availability ? 'Desactivar' : 'Activar'),
-                      color: _availability ? AppColors.success : AppColors.secondary,
-                      isLoading: _isTogglingStatus,
-                      onTap: _isTogglingStatus ? null : _toggleAvailability,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 28),
-              Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: AppColors.success,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.success,
-                          blurRadius: 4,
-                          spreadRadius: 1,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user?.name ?? 'Técnico',
+                          style: AppTypography.headlineMd
+                              .copyWith(color: AppColors.textPrimary),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: _availability
+                                    ? AppColors.success
+                                    : AppColors.inkMuted,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              _availability ? 'Disponible' : 'Pausado',
+                              style: AppTypography.labelSm.copyWith(
+                                color: _availability
+                                    ? AppColors.success
+                                    : AppColors.inkMuted,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'En tiempo real',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.success,
-                    ),
+                  IconButton(
+                    icon: const Icon(Icons.my_location_rounded),
+                    tooltip: 'Actualizar ubicación',
+                    onPressed:
+                        _isUpdatingLocation ? null : _updateLocation,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.refresh_rounded),
+                    tooltip: 'Actualizar',
+                    onPressed: () {
+                      ref.read(serviceRequestsProvider.notifier).loadRequests();
+                      _pollTick();
+                    },
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              const SectionHeader(title: 'Solicitudes disponibles'),
-              const SizedBox(height: 12),
-              requestsAsync.when(
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: Container(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                decoration: BoxDecoration(
+                  color: AppColors.textPrimary,
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  boxShadow: AppColors.navShadow,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: AppColors.success,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text('Estado en tiempo real',
+                              style: AppTypography.labelSm
+                                  .copyWith(color: AppColors.onDarkMuted)),
+                        ),
+                        Semantics(
+                          button: true,
+                          label: _availability
+                              ? 'Pausar disponibilidad'
+                              : 'Reanudar disponibilidad',
+                          child: Material(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            child: InkWell(
+                              onTap: _isTogglingStatus
+                                  ? null
+                                  : _toggleAvailability,
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.pill),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 8),
+                                child: _isTogglingStatus
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white),
+                                      )
+                                    : Text(
+                                        _availability ? 'Pausar' : 'Reanudar',
+                                        style: AppTypography.labelSm.copyWith(
+                                            color: AppColors.onDark,
+                                            fontWeight: FontWeight.w600),
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text('Listo para asistir motos',
+                        style: AppTypography.displayLg
+                            .copyWith(color: AppColors.onDark)),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Recibe solicitudes cercanas y acepta las que puedas atender.',
+                      style: AppTypography.bodySm
+                          .copyWith(color: AppColors.onDarkMuted),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        _DarkMetric(
+                          value: requestsAsync.maybeWhen(
+                            data: (r) => r
+                                .where((e) =>
+                                    e.status == 'pending' &&
+                                    e.technicianId == null)
+                                .length
+                                .toString(),
+                            orElse: () => '0'),
+                          label: 'Disponibles',
+                          color: AppColors.primary,
+                        ),
+                        _DarkMetric(
+                          value: requestsAsync.maybeWhen(
+                            data: (r) => r
+                                .where((e) =>
+                                    e.technicianId == user?.technicianId &&
+                                    ['on_way', 'on_site', 'in_progress']
+                                        .contains(e.status))
+                                .length
+                                .toString(),
+                            orElse: () => '0'),
+                          label: 'En curso',
+                          color: AppColors.warning,
+                        ),
+                        _DarkMetric(
+                          value: requestsAsync.maybeWhen(
+                            data: (r) => r
+                                .where((e) =>
+                                    e.technicianId == user?.technicianId &&
+                                    e.status == 'finished')
+                                .length
+                                .toString(),
+                            orElse: () => '0'),
+                          label: 'Hechos',
+                          color: AppColors.onDark,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+              child: SectionHeader(
+                title: 'Solicitudes disponibles',
+                actionLabel: 'Ver todas${_availableCount(requestsAsync)}',
+                onAction: () => context.push('/technician/available'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: requestsAsync.when(
                 data: (requests) {
                   final available = requests
                       .where((r) =>
                           r.status == 'pending' && r.technicianId == null)
-                      .toList();
-
+                      .toList()
+                    ..sort((a, b) => a.id.compareTo(b.id));
                   if (available.isEmpty) {
-                    return EmptyState(
-                      icon: Icons.inbox_rounded,
-                      title: 'Sin solicitudes disponibles',
-                      subtitle: 'Te avisaremos cuando un cliente solicite un servicio. Mantente atento a las notificaciones.',
+                    return UiCard(
+                      child: Column(
+                        children: [
+                          const Icon(Icons.inbox_rounded,
+                              color: AppColors.inkMuted, size: 40),
+                          const SizedBox(height: 12),
+                          Text('Sin solicitudes disponibles',
+                              style: AppTypography.headlineMd
+                                  .copyWith(color: AppColors.textPrimary)),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Te avisaremos cuando un cliente solicite un servicio.',
+                            textAlign: TextAlign.center,
+                            style: AppTypography.bodySm
+                                .copyWith(color: AppColors.inkMuted),
+                          ),
+                        ],
+                      ),
                     );
                   }
                   return Column(
-                    children: available.map((request) {
-                      return _AvailableRequestCard(
+                    children: available.take(1).map((request) {
+                      return TechnicianAvailableRequestCard(
                         request: request,
+                        highlighted: true,
                         isAccepting: _acceptingRequestId == request.id,
                         onAccept: () => _acceptRequest(request.id),
                       );
                     }).toList(),
                   );
                 },
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, s) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Column(
+                loading: () => const SkeletonList(),
+                error: (e, s) => UiCard(
+                  child: Row(
                     children: [
-                      const Icon(Icons.cloud_off_rounded, size: 48, color: Colors.grey),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Error de conexión',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        e is ApiException ? e.message : 'Verifique su internet',
-                        style: const TextStyle(color: Colors.grey, fontSize: 13),
-                        textAlign: TextAlign.center,
+                      const Icon(Icons.cloud_off_rounded,
+                          color: AppColors.inkMuted, size: 28),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          e is ApiException
+                              ? e.message
+                              : 'Verifique su internet',
+                          style: AppTypography.bodySm
+                              .copyWith(color: AppColors.inkMuted),
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 28),
-              const SectionHeader(title: 'Mis solicitudes'),
-              const SizedBox(height: 12),
-              requestsAsync.when(
-                data: (requests) {
-                  final myRequests = requests
-                      .where((r) =>
-                          r.technicianId == user?.technicianId &&
-                          ['assigned', 'on_way', 'on_site', 'in_progress']
-                              .contains(r.status))
-                      .toList();
-
-                  if (myRequests.isEmpty) {
-                    return EmptyState(
-                      icon: Icons.assignment_outlined,
-                      title: 'Sin solicitudes activas',
-                      subtitle: 'Acepta una solicitud para comenzar',
-                    );
-                  }
-                  return Column(
-                    children: myRequests.map((request) {
-                      return _MyRequestCard(
-                        request: request,
-                        onTap: () =>
-                            context.push('/technician/request/${request.id}'),
-                      );
-                    }).toList(),
-                  );
-                },
-                loading: () => const SizedBox.shrink(),
-                error: (e, s) => const SizedBox.shrink(),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
+      bottomNavigationBar: const AppBottomNav(current: AppTab.inicio),
     );
+  }
+
+  String _availableCount(AsyncValue<List<ServiceRequest>> requestsAsync) {
+    final n = requestsAsync.maybeWhen(
+      data: (requests) => requests
+          .where((r) => r.status == 'pending' && r.technicianId == null)
+          .length,
+      orElse: () => 0,
+    );
+    return n > 0 ? ' ($n)' : '';
   }
 
   Future<void> _acceptRequest(int requestId) async {
@@ -426,7 +454,12 @@ class _TechnicianHomeScreenState extends ConsumerState<TechnicianHomeScreen>
         _showSnackBar('Ubicación actualizada');
       }
     } catch (e) {
-      if (mounted) _showSnackBar('Error: $e', isError: true);
+      if (mounted) {
+        _showSnackBar(
+          e is ApiException ? e.message : 'No se pudo actualizar la ubicación',
+          isError: true,
+        );
+      }
     }
     if (mounted) setState(() => _isUpdatingLocation = false);
   }
@@ -445,11 +478,18 @@ class _TechnicianHomeScreenState extends ConsumerState<TechnicianHomeScreen>
             newAvailability,
           );
       setState(() => _availability = newAvailability);
+      _lastServerAvailability = newAvailability;
+      // Mantener authState sincronizado para que Inicio y la hoja rápida
+      // muestren el mismo estado.
+      await ref.read(authStateProvider.notifier).refreshUser();
       _showSnackBar(newAvailability
           ? 'Disponibilidad activada'
           : 'Disponibilidad desactivada');
     } catch (e) {
-      _showSnackBar('Error: $e', isError: true);
+      _showSnackBar(
+        e is ApiException ? e.message : 'No se pudo cambiar la disponibilidad',
+        isError: true,
+      );
     }
     if (mounted) setState(() => _isTogglingStatus = false);
   }
@@ -464,234 +504,33 @@ class _TechnicianHomeScreenState extends ConsumerState<TechnicianHomeScreen>
   }
 }
 
-class _AvailableRequestCard extends StatelessWidget {
-  final ServiceRequest request;
-  final bool isAccepting;
-  final VoidCallback onAccept;
-
-  const _AvailableRequestCard({
-    required this.request,
-    required this.isAccepting,
-    required this.onAccept,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.warning.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.warning_amber_rounded,
-                      color: AppColors.warning,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      request.service?.name ?? 'Servicio',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _InfoChip(
-                icon: Icons.person_outline_rounded,
-                text: request.user?.name ?? 'Cliente',
-              ),
-              const SizedBox(height: 6),
-              _InfoChip(
-                icon: Icons.location_on_outlined,
-                text:
-                    '${request.latitude.toStringAsFixed(4)}, ${request.longitude.toStringAsFixed(4)}',
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: isAccepting ? null : onAccept,
-                  icon: isAccepting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.check_circle_rounded),
-                  label: Text(isAccepting ? 'Aceptando...' : 'Aceptar solicitud'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.success,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MyRequestCard extends StatelessWidget {
-  final ServiceRequest request;
-  final VoidCallback onTap;
-
-  const _MyRequestCard({required this.request, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: StatusBadge.getColor(request.status).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    StatusBadge.getIcon(request.status),
-                    color: StatusBadge.getColor(request.status),
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        request.service?.name ?? 'Servicio',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        request.user?.name ?? 'Cliente',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                StatusBadge(status: request.status, small: true),
-                const SizedBox(width: 4),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textSecondary,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _InfoChip extends StatelessWidget {
-  final IconData icon;
-  final String text;
-
-  const _InfoChip({required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 16, color: AppColors.textSecondary),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ActionChip extends StatelessWidget {
-  final IconData icon;
+class _DarkMetric extends StatelessWidget {
+  final String value;
   final String label;
   final Color color;
-  final bool isLoading;
-  final VoidCallback? onTap;
 
-  const _ActionChip({
-    required this.icon,
+  const _DarkMetric({
+    required this.value,
     required this.label,
     required this.color,
-    required this.isLoading,
-    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: color.withOpacity(0.08),
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: color, size: 20),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: color,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: AppTypography.headlineLg.copyWith(color: color),
           ),
-        ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: AppTypography.labelSm.copyWith(color: AppColors.onDarkMuted),
+          ),
+        ],
       ),
     );
   }

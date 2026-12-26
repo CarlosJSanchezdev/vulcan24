@@ -1,0 +1,9 @@
+# SQLite/GORM y Dart no; solo lo relevante al binario Go
+.git
+.github
+Dockerfile
+Makefile
+.env
+*.md
+migrations/
+scripts/

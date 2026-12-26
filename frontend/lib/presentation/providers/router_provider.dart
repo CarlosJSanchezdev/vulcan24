@@ -1,12 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/constants/legal_content.dart';
 import '../providers/auth_provider.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
+import '../screens/legal/legal_page_screen.dart';
+import '../widgets/legal_links.dart';
 import '../screens/client/home_screen.dart';
 import '../screens/client/request_service_screen.dart';
 import '../screens/client/request_detail_screen.dart';
 import '../screens/client/my_vehicles_screen.dart';
+import '../screens/client/emergency_contacts_screen.dart';
+import '../screens/client/sos_screen.dart';
+import '../screens/client/service_requests_screen.dart';
+import '../screens/profile/profile_screen.dart';
+import '../screens/technician/technician_available_screen.dart';
+import '../screens/technician/technician_my_requests_screen.dart';
 import '../screens/client/technician_tracking_screen.dart';
 import '../screens/client/payment_screen.dart';
 import '../screens/technician/technician_home_screen.dart';
@@ -24,9 +33,12 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/login',
     redirect: (context, state) {
       final isAuthenticated = authState.isAuthenticated;
-      final isAuthRoute = state.matchedLocation == '/login' || state.matchedLocation == '/register';
+      final location = state.matchedLocation;
+      final isAuthRoute = location == '/login' || location == '/register';
+      // El paquete legal es público: debe poder abrirse sin sesión.
+      final isLegalRoute = location.startsWith('/legal/');
 
-      if (!isAuthenticated && !isAuthRoute) {
+      if (!isAuthenticated && !isAuthRoute && !isLegalRoute) {
         return '/login';
       }
       if (isAuthenticated && isAuthRoute) {
@@ -42,6 +54,29 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),
+      ),
+      // Paquete legal (público, sin sesión).
+      GoRoute(
+        path: '/legal/aviso',
+        builder: (context, state) =>
+            const LegalPageScreen(document: LegalContent.avisoLegal),
+      ),
+      GoRoute(
+        path: '/legal/privacidad',
+        builder: (context, state) =>
+            const LegalPageScreen(document: LegalContent.privacidad),
+      ),
+      GoRoute(
+        path: '/legal/cookies',
+        builder: (context, state) => const LegalPageScreen(
+          document: LegalContent.cookies,
+          footer: CookiePreferenceButton(),
+        ),
+      ),
+      GoRoute(
+        path: '/legal/terminos',
+        builder: (context, state) =>
+            const LegalPageScreen(document: LegalContent.terminos),
       ),
       GoRoute(
         path: '/',
@@ -62,6 +97,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: '/requests',
+        builder: (context, state) => const ServiceRequestsScreen(),
+      ),
+      GoRoute(
+        path: '/profile',
+        builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: '/technician/available',
+        builder: (context, state) => const TechnicianAvailableScreen(),
+      ),
+      GoRoute(
+        path: '/technician/requests',
+        builder: (context, state) => const TechnicianMyRequestsScreen(),
+      ),
+      GoRoute(
         path: '/request-service',
         builder: (context, state) => const RequestServiceScreen(),
       ),
@@ -75,6 +126,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/vehicles',
         builder: (context, state) => const MyVehiclesScreen(),
+      ),
+      GoRoute(
+        path: '/emergency-contacts',
+        builder: (context, state) => const EmergencyContactsScreen(),
+      ),
+      GoRoute(
+        path: '/sos',
+        builder: (context, state) => const SosScreen(),
       ),
       GoRoute(
         path: '/technician/request/:id',

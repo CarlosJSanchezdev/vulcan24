@@ -1,6 +1,10 @@
 # Documentación de API — RoadAssist Colombia
 
-> Documentación generada exclusivamente a partir del código fuente en `backend/` (rutas, controllers, form requests, resources, modelos y `bootstrap/app.php`).
+> Documentación generada a partir del código fuente en `backend/` (Laravel) y verificada
+> contra `backend-go/` (Go). **Ambos backends implementan este mismo contrato JSON.**
+> **Go es el backend principal (`:8001`) desde la fase 8**; Laravel sigue en
+> `:8000` como fallback/rollback (misma BD, sin tráfico)
+> de la migración. Ver [`backend-go/README.md`](backend-go/README.md).
 
 ---
 
@@ -8,9 +12,10 @@
 
 API REST construida con **Laravel 12**, prefijo `/api`, formato JSON, sobre PostgreSQL. Autenticación mediante **JWT** (`tymon/jwt-auth`).
 
-- **Base URL:** `http://localhost:8000/api`
-- **Host de desarrollo (Docker):** `http://localhost:8000`
-- **Health check:** `GET /up`
+- **Base URL:** `http://localhost:8001/api` (Go, principal) · `http://localhost:8000/api` (Laravel, rollback)
+- **Host de desarrollo (Docker):** `http://localhost:8001` (Go) / `http://localhost:8000` (Laravel)
+- **Frontend:** apunta a `:8001` por defecto; override con `--dart-define=API_BASE_URL=...`
+- **Health check:** `GET /up` (ambos); `GET /api/health` (solo Go)
 - **Compresión:** middleware `CompressResponse` comprime respuestas JSON/texto según `Accept-Encoding` (gzip/deflate/br)
 - **Rate limiting:** límite global `api` = **300 peticiones/minuto** por `user_id` o IP (`bootstrap/app.php`)
   - `POST /auth/login` y `POST /auth/register`: 5/min
@@ -105,6 +110,7 @@ sequenceDiagram
 | POST | `/auth/logout` | Sí | api | Invalida el token actual. |
 | POST | `/auth/refresh` | Sí | api | Refresca el token. |
 | GET | `/auth/me` | Sí | api | Retorna el usuario autenticado con relación `technician` cargada. |
+| PUT/PATCH | `/auth/me` | Sí | api | **F6 (Go)**: edita `name`, `phone`, `primary_vehicle_id` y (opcional) `password` + `current_password`. Devuelve `{message, user}`. `primary_vehicle_id: 0` limpia la moto principal. `current_password` incorrecto → 422. El email no se edita aquí. |
 
 ### 3.2 Vehículos — `/api/vehicles` (auth requerida)
 
@@ -117,6 +123,30 @@ sequenceDiagram
 | GET | `/vehicles/{vehicle}` | Detalle (verifica propiedad). |
 | PUT/PATCH | `/vehicles/{vehicle}` | Actualiza (verifica propiedad). |
 | DELETE | `/vehicles/{vehicle}` | Elimina (verifica propiedad). |
+
+> **F6 — datos de la moto (Go):** `POST`/`PUT`/`PATCH` aceptan además `engine_cc`
+> (entero, 49–8000; en update `0` lo limpia) y `tire_type`
+> (`neumatico | sellomatic | tubeless | camara`). Ambos son **opcionales** (los datos
+> previos devuelven `null`) y solo los implementa el backend Go; `/api/vehicles` es
+> una ruta existente en Laravel, que no reconoce estas claves (rollback = 422 de
+> campo desconocido si el frontend las envía).
+>
+> **Convención de respuestas (verificada):** las operaciones de escritura devuelven
+> **200/201 con cuerpo JSON** `{"message": "...", "<recurso>": {...}}`, **no 204**. Es decir,
+> `DELETE /vehicles/{id}` → `200 {"message":"Vehicle deleted successfully"}`. Los recursos
+> nombrados son `vehicle`, `service`, `request`, `rate`… (no `data`); las **colecciones**
+> (`GET`) sí usan `data`. El frontend lee estas claves (`response.data['request']`, etc.).
+> Si añades un endpoint, mantén el patrón.
+
+> **Autenticación:** `register`, `login` y `refresh` devuelven todos
+> `{"token", "token_type": "bearer", "expires_in"}`. `register` incluye además `message` y
+> `user`. No existe `access_token`; el frontend lee `response.data['token']`.
+>
+> El **email no distingue mayúsculas**: `login` y `register` lo normalizan con
+> `mb_strtolower(trim(...))` antes de usarlo. Es necesario porque la consulta a la BD sí es
+> sensible a mayúsculas y el teclado del móvil capitaliza la primera letra con facilidad
+> (era la causa de 401 con credenciales correctas). Los intentos fallidos se registran en
+> `laravel.log` como `Intento de login fallido {"email": ..., "ip": ...}` — nunca la contraseña.
 
 ### 3.3 Servicios — `/api/services` (auth requerida)
 
@@ -152,7 +182,7 @@ Efectos de `update` con `status`:
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/technicians` | Lista técnicos con `availability=true` (con `user`). |
-| GET | `/technicians/nearby` | Query `latitude`,`longitude`,`radius?` (km, default 50). Fórmula Haversine. |
+| GET | `/technicians/nearby` | Query `latitude`,`longitude`,`radius?` (km, default 50). Fórmula Haversine. Filtra por radio y ordena por distancia ASC; cada ítem incluye `distance`. |
 | GET | `/technicians/{technician}` | Detalle (carga `user`). |
 | PUT | `/technicians/{technician}/location` | Body `latitude`,`longitude`. Verifica `user_id===auth()` (403). |
 | PUT | `/technicians/{technician}/status` | Body `availability` (boolean). Verifica propiedad (403). |
@@ -183,6 +213,26 @@ Efectos de `update` con `status`:
 |---|---|---|
 | GET | `/users` | Lista usuarios con `technician` (proyección manual de campos). |
 | PUT | `/users/{user}/role` | Cambia rol (`client,technician,service_center,admin`). Si el admin actual se degrada a sí mismo y es el último admin → 403. Crea `Technician` si pasa a `technician` y no lo tenía. Log de auditoría. |
+
+### 3.11 Contactos de emergencia y Moto SOS (Go, auth requerida)
+
+> Feature **Go-only** (como las evidencias): el fallback Laravel no expone estas
+> rutas. Migraciones `backend-go/migrations/000010` y `000011` crean
+> `emergency_contacts` y `sos_alerts`.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/emergency-contacts` | Lista (`{"data":[...]}`) los contactos del usuario. |
+| POST | `/emergency-contacts` | Crea contacto (`name`, `phone`, `relationship?`). Máx. **5** por usuario (6.º → 422). |
+| PUT/PATCH | `/emergency-contacts/{id}` | Actualiza (solo dueño; ajeno → 403). |
+| DELETE | `/emergency-contacts/{id}` | Elimina (solo dueño; ajeno → 403). |
+| POST | `/sos` | Activa Moto SOS: `latitude`, `longitude` obligatorios; `vehicle_id?` y `message?`. Resuelve automáticamente cualquier alerta activa previa (una activa por usuario) y devuelve `{message, alert, contacts}` (201). |
+| GET | `/sos/active` | `{alert: {...} | null, contacts: [...]}`. |
+| POST | `/sos/{id}/resolve` | Finaliza la alerta (solo dueño; ajena → 403; inexistente → 404). Idempotente. |
+
+El aviso a los contactos se hace **desde el dispositivo** (WhatsApp/SMS con enlace
+`https://maps.google.com/?q=<lat>,<lng>` y llamada al 123); el backend registra la
+alerta con GPS y devuelve los contactos. No hay pasarela SMS.
 
 ### 3.10 Tarifas (admin) — `/api/rates`
 
@@ -233,6 +283,8 @@ Efectos de `update` con `status`:
 | plate | required \| string \| max:20 \| unique:vehicles,plate | sometimes \| unique:vehicles,plate,{id} |
 | fuel_type | required \| in:gasoline,electric,hybrid | sometimes \| in:... |
 | vehicle_type | required \| in:car,motorcycle | sometimes \| in:... |
+| engine_cc | opcional \| integer 49–8000 (Go) | sometimes \| integer 49–8000; `0` limpia (Go) |
+| tire_type | opcional \| in:neumatico,sellomatic,tubeless,camara (Go) | sometimes \| in:...; `""` limpia (Go) |
 
 ### 4.3 Services (admin)
 
@@ -357,6 +409,14 @@ Mensajes de validación en español definidos en `StoreRateRequest::messages()`.
 | Campo | Regla |
 |---|---|
 | fcm_token | required \| string |
+
+### 4.11 Perfil, contactos y SOS (F6, Go)
+
+| Endpoint | Campos | Reglas |
+|---|---|---|
+| `PUT /auth/me` | `name`, `phone`, `password`, `current_password`, `primary_vehicle_id` | Todos opcionales. `name` no vacío ≤255; `phone` ≤20 (vacío lo limpia); `password` ≥6 exige `current_password` correcta; `primary_vehicle_id` debe ser un vehículo **del usuario** (0 lo limpia). |
+| `POST/PUT /emergency-contacts` | `name`, `phone`, `relationship?` | `name` obligatorio ≤100; `phone` obligatorio 7–20 caracteres; `relationship` ≤50. |
+| `POST /sos` | `latitude`, `longitude`, `vehicle_id?`, `message?` | lat/lng obligatorios en rango; `vehicle_id` debe ser del usuario; `message` ≤255. |
 
 ---
 
@@ -770,7 +830,15 @@ GET /api/technicians/nearby?latitude=4.71&longitude=-74.07&radius=20
 Authorization: Bearer <jwt>
 ```
 
-**200** — colección de `TechnicianResource`, ordenada por distancia ASC.
+**200** — colección de `TechnicianResource`, ordenada por distancia ASC. Cada ítem incluye
+`distance` (km, Haversine) y solo se devuelven los técnicos con `availability=true` y
+coordenadas no nulas dentro de `radius`.
+
+> ⚠️ Este endpoint devolvía **500** en PostgreSQL (`column "distance" does not exist`): usaba
+> `having('distance', ...)` sin `GROUP BY`, y Postgres no permite referenciar un alias del
+> `SELECT` en `HAVING`. Además `selectRaw()` sustituía el `select *` por defecto, así que
+> devolvía filas con todos los atributos a `null`. Corregido y cubierto por
+> `TechnicianControllerTest::test_user_can_find_nearby_technicians`.
 
 ---
 
@@ -785,13 +853,14 @@ Authorization: Bearer <jwt>
 | 403 | `{"error":"Only technicians can accept requests"}` | `ServiceRequestController::accept` |
 | 404 | `{"message":"No query results for model ..."}` | Route-model binding de Laravel (default) |
 | 404 | `{"error":"Payment not found"}` | `PaymentController::callback` |
-| 422 | `{"errors": { "<field>": ["..."] }}` | Form Requests / `Validator` de `AuthController` (estándar Laravel, mensaje en `errors`) |
+| 422 | `{"message":"...","errors": { "<field>": ["..."] }}` | Form Requests y `$request->validate()` |
+| 422 | `{"errors": { "<field>": ["..."] }}` | `Validator::make()` de `AuthController` (register/login/forgot), sin `message` |
 | 422 | `{"error":"Invalid status transition"}` | `ServiceRequestController::update` (técnico) |
 | 422 | `{"error":"You are not available"}` / `"Request is not available"` / `"Request already has a technician assigned"` | `ServiceRequestController::accept` |
 | 422 | `{"error":"Payment already exists"}` / `"Service must be completed before payment"` | `PaymentController::store` |
 | 422 | `{"error":"Service must be finished to rate"}` / `"Service already rated"` | `RatingController::store` |
 | 422 | `{"message":"Request no longer available"}` | Race condition dentro de transacción de `accept` |
-| 429 | `{"message":"Too Many Attempts"}` (default Laravel throttle) | `throttle:5,1`, `throttle:3,1`, `throttle:api` |
+| 429 | `{"message":"Too Many Attempts."}` (default Laravel throttle) | `throttle:5,1`, `throttle:3,1`, `throttle:api` |
 
 ---
 
@@ -809,13 +878,14 @@ Authorization: Bearer <jwt>
 - **`expires_in` / TTL del JWT:** valor exacto no hardcoded; depende de `config('jwt.ttl')`. **No especificado en la fuente.**
 - **Rate-limit del grupo `api`:** 300/min (no 60 como indica `AGENTS.md`).
 - **Compresión:** respuestas se comprimen vía `CompressResponse` middleware.
+- **Datos semilla de `rates`:** `RateSeeder` existe y define 7 tarifas, pero **no está registrado en `DatabaseSeeder`**, por lo que `php artisan migrate:fresh --seed` deja `GET /api/rates` devolviendo una colección vacía. Ejecutar `php artisan db:seed --class=RateSeeder` para poblarla. Ver [`database/README.md`](database/README.md).
 
 ---
 
 ## 8. Inconsistencias detectadas
 
-1. **Rate limiting:** `AGENTS.md` indica "60 rpm" para el limitador `api`; el código en `bootstrap/app.php` define `Limit::perMinute(300)`. La documentación del repo contradice el código.
-2. **`AGENTS.md`** dice `GET /services` es "público (admin ve todos)". El código lo coloca dentro del grupo `auth:api` → **requiere autenticación**. No es público.
+1. ~~**Rate limiting:** `AGENTS.md` indicaba "60 rpm"; el código define `Limit::perMinute(300)`.~~ ✅ **Resuelto** — `AGENTS.md` ya documenta 300 rpm.
+2. ~~**`AGENTS.md`** decía `GET /services` "público".~~ ✅ **Resuelto** — `AGENTS.md` ya indica que requiere autenticación (está bajo `auth:api`).
 3. **`payment_gateway`:** la validación permite `mercadopago`, pero `PaymentController::store` siempre instancia `WompiService` y guarda `'wompi'` → el campo `payment_gateway` del request es funcionalmente ignorado.
 4. **`forgot-password`:** el mensaje de éxito afirma "link sent to email" pero el método no envía correo ni genera token de reset en el código fuente. Comportamiento y mensaje contradictorios.
 5. **Doble verificación de rol admin:** `/services` store/update/destroy ya están bajo `role:admin` en las rutas **y** re-verifican `auth()->user()->isAdmin()` dentro del controller (redundante; el middleware 403 ocurre primero).
@@ -823,9 +893,49 @@ Authorization: Bearer <jwt>
 7. **`/auth/me`** no usa `UserResource`; retorna el modelo `User` en bruto. El shape difiere del `UserResource` usado en otras respuestas.
 8. **`UserController::updateRole`** crea `Technician` sin establecer `specialty` (el registro de usuario con `role=technician` sí llena `'specialty'=>'Mecánica general'`). Al cambiar rol a technician vía admin, `specialty` queda null salvo default de BD.
 9. **`StoreServiceRequest`** (del Service) y `UpdateServiceRequest` están en namespace `App\Http\Requests` pero sus nombres pueden confundirse con `StoreServiceRequestRequest` y `UpdateServiceRequestRequest` (de ServiceRequest). Naming propenso a errores pero funcional.
-10. **`AGENTS.md`** menciona `throttle:5,1` en auth routes; el código también aplica `throttle:3,1` en `forgot-password` (no mencionado de forma explícita en AGENTS).
+10. ~~**`AGENTS.md`** no mencionaba `throttle:3,1` en `forgot-password`.~~ ✅ **Resuelto** — `AGENTS.md` ya lo documenta.
 11. **Auto-asignación eliminada:** en versiones anteriores `ServiceRequestController@store` llamaba `assignNearestTechnician()`; actualmente crea la solicitud en `pending` y el técnico debe aceptarla explícitamente. `AGENTS.md` refleja esto correctamente, pero conviene validar que no haya legacy code referenciando auto-asignación.
+12. **`RateSeeder` no registrado en `DatabaseSeeder`:** la tabla `rates` queda vacía tras `migrate:fresh --seed` (el seed no falla, simplemente no crea tarifas). Ver [`database/README.md`](database/README.md).
 
 ---
 
-Documentación generada solo a partir del código fuente actual bajo `backend/`.
+Documentación generada a partir del código fuente de `backend/` y validada contra
+`backend-go/`. Ver la sección siguiente para las particularidades de la implementación Go.
+
+---
+
+## 9. Backend Go (`backend-go/`, `:8001`, principal)
+
+Implementación en **Go 1.27** (chi + GORM/pgx) con el mismo contrato. Los
+`GET /api/*` están verificados 1:1 con `jq -S` (sin diferencias). Las mutaciones
+(`POST/PUT/DELETE`) se verificaron con un harness de 42 pasos: **mismo status y
+shape**; la única diferencia es el **texto** de los mensajes de validación, que Go
+emite en español (decisión de producto; Laravel en inglés salvo
+`StoreRateRequest`).
+
+Particularidades:
+
+- **Colecciones** se devuelven en `{"data":[...]}` (`vehicles`, `services`,
+  `technicians`, `nearby`, `requests`, `rates`, `users`).
+- **Recursos individuales** (`show`, `store`, `update`, `accept`) van sin envelope,
+  igual que Laravel.
+- **Decimales** (`decimal:N` de Eloquent) salen como **string** (`"25000.00"`,
+  `"4.71100000"`, `"4.50"`). `rates` usa números (`float`) por paridad de
+  `RateResource`.
+- **Timestamps** con el formato de Laravel (`...T18:39:58.000000Z`).
+- **`whenLoaded`**: las relaciones no cargadas se **omiten** (no `null`).
+- **`/auth/me`:** diferencia conocida. Laravel serializa el modelo crudo y
+  expone la columna interna PostGIS `location`; Go la oculta (es un detalle de la
+  migración `000006`, no parte del contrato).
+- **404 de binding:** `{"message":"No query results for model [App\\Models\\X] <id>"}`.
+  **429:** `{"message":"Too Many Attempts."}`.
+- **Validación:** mismos `errors`, status y claves. Los textos van en español;
+  register/login/forgot omiten `message`, como `Validator::make()` en Laravel.
+- **FCM:** envía al endpoint legacy `https://fcm.googleapis.com/fcm/send` con
+  `Authorization: key=<FCM_SERVER_KEY>` y payload `to/notification/data/priority`.
+  Sin `fcm_token` o sin key no se hace HTTP.
+- **Wompi:** sin llaves no se hace HTTP y `POST /payments` responde 422
+  `Payment creation failed` (mismo shape que el fallo real de Laravel).
+- **`GET /api/health`** existe solo en Go; **`/up`** existe en ambos.
+- **`nearby`** usa PostGIS (`ST_DWithin`/`ST_Distance`); Laravel usa Haversine.
+  El JSON es el mismo.

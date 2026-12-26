@@ -59,9 +59,12 @@ class ServiceRequestsNotifier extends StateNotifier<AsyncValue<List<ServiceReque
   Future<ServiceRequest?> acceptRequest(int id) async {
     try {
       final request = await _repository.acceptRequest(id);
-      final currentList = state.value ?? [];
-      final newList = currentList.map((r) => r.id == id ? request : r).toList();
-      state = AsyncValue.data(newList);
+      // La respuesta de `accept` NO incluye la relación `user` (el cliente) — así
+      // lo hace también Laravel: `fresh()->load(['vehicle','service','technician'])`.
+      // Si parcheáramos la lista con esa respuesta, la tarjeta del técnico perdería
+      // el nombre del cliente (mostraría el fallback "Cliente"). Refrescamos la
+      // lista completa, que sí trae `service` + `user` + `vehicle`.
+      await silentRefresh();
       return request;
     } catch (_) {
       return null;
@@ -108,6 +111,16 @@ class ServiceRequestsNotifier extends StateNotifier<AsyncValue<List<ServiceReque
       state = AsyncValue.data(newList);
       return true;
     } catch (e) {
+      return false;
+    }
+  }
+
+  /// Sube una evidencia fotográfica (antes/después) del servicio.
+  Future<bool> uploadEvidence(int id, String type, String filePath) async {
+    try {
+      await _repository.uploadEvidence(id, type, filePath);
+      return true;
+    } catch (_) {
       return false;
     }
   }

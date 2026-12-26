@@ -12,6 +12,11 @@ class TechnicianRepository {
     return data.map((json) => Technician.fromJson(json)).toList();
   }
 
+  Future<Technician> getTechnician(int id) async {
+    final response = await _apiClient.get('/technicians/$id');
+    return Technician.fromJson(response.data['data'] ?? response.data);
+  }
+
   Future<List<Technician>> getNearbyTechnicians({
     required double latitude,
     required double longitude,

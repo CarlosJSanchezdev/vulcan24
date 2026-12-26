@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>RoadAssist · Barra inferior móvil (mockup)</title>
+<style>
+  :root{
+    --primary:#085FFF; --navy:#0B3D91; --purple:#6C4CE0; --purple2:#7B5CF0;
+    --text:#111827; --muted:#4B5563; --muted2:#8A8A8A;
+    --page:#EEF0F5; --phone:#F3F4F6; --card:#FFFFFF; --border:#E5E7EB;
+    --green:#2E7D32; --green-bg:#E7F4E8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--page); color:var(--text); padding:22px 34px 24px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1{font-size:22px;font-weight:800;letter-spacing:-.2px}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .grid{display:grid;grid-template-columns:repeat(2,390px);gap:22px 44px;margin-top:16px;justify-content:start}
+  figure{display:flex;flex-direction:column;gap:10px}
+  figcaption{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px}
+  figcaption b{color:var(--text);font-weight:700}
+  .tag{font-size:10.5px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:#fff;background:var(--primary);padding:2px 7px;border-radius:99px}
+  .tag.p{background:var(--purple)}
+
+  /* ---------- teléfono ---------- */
+  .phone{
+    width:390px;height:776px;border-radius:42px;background:var(--phone);
+    border:1px solid #DDE1E8;box-shadow:0 22px 50px rgba(16,24,40,.14);
+    position:relative;overflow:hidden;display:flex;flex-direction:column;
+  }
+  .statusbar{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:11px;font-weight:700;color:var(--text);flex:none}
+  .statusbar .dots{display:flex;gap:4px;align-items:center}
+  .statusbar .dot{width:5px;height:5px;border-radius:50%;background:var(--text);opacity:.75}
+  .body{flex:1;overflow:hidden;padding:0 18px}
+  .greet{display:flex;align-items:center;gap:10px;padding:6px 2px 14px}
+  .avatar{width:36px;height:36px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:none}
+  .greet h2{font-size:17px;font-weight:800;line-height:1.2}
+  .greet p{font-size:12px;color:var(--muted)}
+  .top-icons{margin-left:auto;display:flex;gap:10px;color:var(--muted)}
+  .hero{
+    border-radius:20px;padding:16px 16px 14px;color:#fff;
+    background:linear-gradient(135deg,#0B3D91 0%,#085FFF 78%);
+    box-shadow:0 10px 24px rgba(8,95,255,.28);
+  }
+  .hero .badge{width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;margin-bottom:9px}
+  .hero h3{font-size:17px;font-weight:800;letter-spacing:-.2px}
+  .hero p{font-size:12px;opacity:.9;margin-top:2px}
+  .live{display:inline-flex;align-items:center;gap:6px;margin:12px 0 0;background:var(--green-bg);color:var(--green);font-size:11px;font-weight:700;padding:5px 10px;border-radius:99px}
+  .live i{width:6px;height:6px;border-radius:50%;background:var(--green);display:block}
+  .sec{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 9px}
+  .sec h4{font-size:14px;font-weight:800}
+  .sec span{font-size:11.5px;font-weight:700;color:var(--primary)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 13px;display:flex;align-items:center;gap:11px;margin-bottom:9px;box-shadow:0 4px 14px rgba(16,24,40,.04)}
+  .card .ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;background:#EEF3FF;color:var(--primary)}
+  .card .ic.g{background:var(--green-bg);color:var(--green)}
+  .card .ic.a{background:#FFF4E5;color:#B26A00}
+  .card .txt{min-width:0;flex:1}
+  .card .txt b{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .txt small{display:block;font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pill{font-size:10px;font-weight:700;padding:4px 8px;border-radius:99px;white-space:nowrap;flex:none}
+  .pill.ok{background:var(--green-bg);color:var(--green)}
+  .pill.run{background:#EEF3FF;color:var(--primary)}
+  .pill.warn{background:#FFF4E5;color:#8F6B00}
+  .title-row{display:flex;align-items:center;gap:10px;padding:10px 2px 14px}
+  .title-row h2{font-size:19px;font-weight:800;letter-spacing:-.2px}
+  .title-row .top-icons{margin-left:auto;display:flex;gap:10px;color:var(--muted)}
+  .chips{display:flex;gap:7px;margin:0 2px 14px}
+  .chip{font-size:11px;font-weight:700;padding:6px 11px;border-radius:99px;background:#fff;border:1px solid var(--border);color:var(--muted)}
+  .chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+  .stats{display:flex;gap:9px;margin-bottom:14px}
+  .stat{flex:1;background:#fff;border:1px solid var(--border);border-radius:14px;padding:10px 11px}
+  .stat b{display:block;font-size:16px;font-weight:800}
+  .stat small{font-size:10.5px;color:var(--muted)}
+  .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+  .acard{background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px 12px;box-shadow:0 4px 14px rgba(16,24,40,.04);position:relative}
+  .acard .ic{width:38px;height:38px;border-radius:12px;background:#EEF3FF;color:var(--primary);display:flex;align-items:center;justify-content:center;margin-bottom:9px}
+  .acard b{font-size:13px;font-weight:700;display:block}
+  .acard small{font-size:10.5px;color:var(--muted)}
+  .acard .soon{position:absolute;top:9px;right:9px;font-size:9px;font-weight:700;background:#FFF4E5;color:#8F6B00;padding:2px 5px;border-radius:99px}
+  .switch{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--border);border-radius:99px;padding:5px 10px 5px 8px;font-size:11px;font-weight:700}
+  .switch i{width:9px;height:9px;border-radius:50%;background:var(--green);display:block}
+
+  /* ---------- barra inferior ---------- */
+  .nav-wrap{position:absolute;left:14px;right:14px;bottom:14px;height:70px;z-index:5}
+  .nav{position:relative;height:66px;background:#fff;border:1px solid #E9EBF0;border-radius:24px;box-shadow:0 12px 30px rgba(16,24,40,.16)}
+  .nav-notch{position:absolute;left:50%;top:-1px;width:92px;height:46px;transform:translateX(-50%);background:var(--phone);border-radius:0 0 46px 46px}
+  .tabs{position:relative;display:grid;grid-template-columns:repeat(5,1fr);height:100%}
+  .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:100%;padding-top:12px;color:var(--muted);position:relative;border:0;background:none;font-family:inherit}
+  .tab .ind{position:absolute;top:8px;width:22px;height:4px;border-radius:99px;background:var(--primary);opacity:0}
+  .tab svg{width:23px;height:23px}
+  .tab .lbl{font-size:10.5px;font-weight:600;letter-spacing:-.1px}
+  .tab.active{color:var(--primary)}
+  .tab.active .ind{opacity:1}
+  .tab.active .lbl{font-weight:800}
+  .tab.active svg{stroke-width:2.1}
+  .fab{position:absolute;left:50%;top:-27px;transform:translateX(-50%);width:60px;height:60px;border-radius:50%;border:0;
+       background:linear-gradient(180deg,var(--purple2),var(--purple));display:flex;align-items:center;justify-content:center;
+       box-shadow:0 10px 24px rgba(108,76,224,.46);z-index:6}
+  .fab svg{width:26px;height:26px;color:#fff;stroke-width:2.2}
+  .fab-lbl{position:absolute;left:50%;top:38px;transform:translateX(-50%);font-size:10.5px;font-weight:700;color:var(--muted);z-index:6}
+
+  /* ---------- pie: mapeo + notas ---------- */
+  .notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}
+  .note{background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px 18px}
+  .note h3{font-size:13px;font-weight:800;margin-bottom:9px}
+  .note table{width:100%;border-collapse:collapse;font-size:11.5px}
+  .note td{padding:5px 0;border-bottom:1px solid #F0F1F5;vertical-align:top}
+  .note tr:last-child td{border-bottom:0}
+  .note td:first-child{font-weight:700;padding-right:10px;white-space:nowrap}
+  .note td:last-child{color:var(--muted)}
+  .note ul{list-style:none;display:flex;flex-direction:column;gap:6px}
+  .note li{font-size:11.5px;color:var(--muted);padding-left:16px;position:relative}
+  .note li:before{content:"";position:absolute;left:0;top:6px;width:6px;height:6px;border-radius:50%;background:var(--primary)}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;background:#F3F4F8;padding:1px 4px;border-radius:4px;color:#333}
+</style>
+</head>
+<body>
+
+<h1>RoadAssist · barra inferior móvil (mockup de implementación)</h1>
+<p class="sub">Diseño adaptado a RoadAssist (cliente · solicitudes · técnico · admin). Solo tema claro, visible &lt; 768 px. Centro = acción principal del rol.</p>
+
+<div class="grid">
+
+  <!-- ============ CLIENTE · INICIO ============ -->
+  <figure>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i></span></div>
+      <div class="body">
+        <div class="greet">
+          <div class="avatar">C</div>
+          <div><h2>Hola, Carlos</h2><p>¿En qué podemos ayudarte?</p></div>
+          <div class="top-icons">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          </div>
+        </div>
+        <div class="hero">
+          <div class="badge"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.3-.6-.6-2.3 2.2-2.4z"/></svg></div>
+          <h3>Asistencia vehicular 24/7</h3>
+          <p>Pinchazos, baterías, grúas y más</p>
+        </div>
+        <div class="live"><i></i> Seguimiento en tiempo real</div>
+        <div class="sec"><h4>Solicitudes recientes</h4><span>Ver todas</span></div>
+        <div class="card">
+          <div class="ic g"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <div class="txt"><b>Mantenimiento preventivo</b><small>Solicitud #37 · Juan Técnico</small></div>
+          <span class="pill ok">Finalizado</span>
+        </div>
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17V9l2-4h8l2 4v8"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/></svg></div>
+          <div class="txt"><b>Batería descargada</b><small>Solicitud #38 · En camino</small></div>
+          <span class="pill run">En camino</span>
+        </div>
+      <div class="card"><div class="ic a"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.3-.6-.6-2.3 2.2-2.4z"/></svg></div><div class="txt"><b>Pinchazo</b><small>Solicitud #35 · Ana Martínez</small></div><span class="pill ok">Finalizado</span></div>
+        <div class="card"><div class="ic g"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17V9l2-4h8l2 4v8"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/></svg></div><div class="txt"><b>Grúa</b><small>Solicitud #34 · Luis Pérez</small></div><span class="pill ok">Finalizado</span></div>
+        <div class="card"><div class="ic a"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg></div><div class="txt"><b>Paso de corriente</b><small>Solicitud #33 · Marta Gómez</small></div><span class="pill ok">Finalizado</span></div>
+        </div>
+      <div class="nav-wrap">
+        <div class="nav">
+          <div class="nav-notch"></div>
+          <div class="tabs">
+            <button class="tab active">
+              <span class="ind"></span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9.5 21v-6h5v6"/></svg>
+              <span class="lbl">Inicio</span>
+            </button>
+            <button class="tab">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17V9l2-4h8l2 4v8"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/></svg>
+              <span class="lbl">Vehículos</span>
+            </button>
+            <span></span>
+            <button class="tab">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v4H7z"/><path d="M5 7h14v14H5z"/><path d="M9 11h6M9 15h6"/></svg>
+              <span class="lbl">Solicitudes</span>
+            </button>
+            <button class="tab">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+              <span class="lbl">Perfil</span>
+            </button>
+          </div>
+          <button class="fab" aria-label="Solicitar servicio">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <span class="fab-lbl">Solicitar</span>
+        </div>
+      </div>
+    </div>
+    <figcaption><span class="tag">Cliente</span> <b>Inicio</b> · tab activo: Inicio · centro: Solicitar</figcaption>
+  </figure>
+
+  <!-- ============ CLIENTE · SOLICITUDES ============ -->
+  <figure>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i></span></div>
+      <div class="body">
+        <div class="title-row">
+          <h2>Solicitudes</h2>
+          <div class="top-icons">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          </div>
+        </div>
+        <div class="chips"><span class="chip on">Todas</span><span class="chip">Activas</span><span class="chip">Finalizadas</span></div>
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17V9l2-4h8l2 4v8"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/></svg></div>
+          <div class="txt"><b>Batería descargada</b><small>#38 · Juan Técnico · hace 2 min</small></div>
+          <span class="pill run">En camino</span>
+        </div>
+        <div class="card">
+          <div class="ic g"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <div class="txt"><b>Mantenimiento preventivo</b><small>#37 · Juan Técnico · ayer</small></div>
+          <span class="pill ok">Finalizado</span>
+        </div>
+        <div class="card">
+          <div class="ic a"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M6 8h12"/></svg></div>
+          <div class="txt"><b>Grúa</b><small>#36 · Sin asignar</small></div>
+          <span class="pill warn">Pendiente</span>
+        </div>
+        <div class="card">
+          <div class="ic g"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <div class="txt"><b>Pinchazo</b><small>#35 · Ana Martínez · 12 nov</small></div>
+          <span class="pill ok">Finalizado</span>
+        </div>
+      <div class="card"><div class="ic g"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.3-.6-.6-2.3 2.2-2.4z"/></svg></div><div class="txt"><b>Diagnóstico</b><small>#34 · Luis Pérez · 10 nov</small></div><span class="pill ok">Finalizado</span></div>
+        <div class="card"><div class="ic g"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg></div><div class="txt"><b>Paso de corriente</b><small>#33 · Marta Gómez · 8 nov</small></div><span class="pill ok">Finalizado</span></div>
+        </div>
+      <div class="nav-wrap">
+        <div class="nav">
+          <div class="nav-notch"></div>
+          <div class="tabs">
+            <button class="tab">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9.5 21v-6h5v6"/></svg>
+              <span class="lbl">Inicio</span>
+            </button>
+            <button class="tab">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17V9l2-4h8l2 4v8"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/></svg>
+              <span class="lbl">Vehículos</span>
+            </button>
+            <span></span>
+            <button class="tab active">
+              <span class="ind"></span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v4H7z"/><path d="M5 7h14v14H5z"/><path d="M9 11h6M9 15h6"/></svg>
+              <span class="lbl">Solicitudes</span>
+            </button>
+            <button class="tab">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+              <span class="lbl">Perfil</span>
+            </button>
+          </div>
+          <button class="fab" aria-label="Solicitar servicio">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <span class="fab-lbl">Solicitar</span>
+        </div>
+      </div>
+    </div>
+    <figcaption><span class="tag">Cliente</span> <b>Solicitudes</b> · lista extraída de Home · tab activo: Solicitudes</figcaption>
+  </figure>
+
+  <!-- ============ TÉCNICO · INICIO ============ -->
+  <figure>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i></span></div>
+      <div class="body">
+        <div class="greet">
+          <div class="avatar" style="background:#6C4CE0">J</div>
+          <div><h2>Hola, Juan</h2><p>Técnico · Grúa</p></div>
+          <div class="top-icons"><span class="switch"><i></i> Disponible</span></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>2</b><small>Completadas hoy</small></div>
+          <div class="stat"><b>$205k</b><small>Generado hoy</small></div>
+        </div>
+        <div class="sec"><h4>Solicitudes disponibles</h4><span>Ver todas</span></div>
+        <div class="card">
+          <div class="ic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17V9l2-4h8l2 4v8"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/></svg></div>
+          <div class="txt"><b>Batería descargada</b><small>Carlos · 2.3 km · 9:41 a. m.</small></div>
+          <span class="pill run">Aceptar</span>
+        </div>
+                <div class="card"><div class="ic "><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17V9l2-4h8l2 4v8"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/></svg></div><div class="txt"><b>Grúa</b><small>Luis Pérez · 4.1 km · 8:15 a. m.</small></div><span class="pill run">Aceptar</span></div>
+        <div class="sec"><h4>Mis solicitudes</h4><span>Ver todas</span></div>
+        <div class="card">
+          <div class="ic g"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <div class="txt"><b>Mantenimiento preventivo</b><small>#37 · Finalizado</small></div>
+          <span class="pill ok">Finalizado</span>
+        </div>
+      
+        <div class="card"><div class="ic g"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.3-.6-.6-2.3 2.2-2.4z"/></svg></div><div class="txt"><b>Pinchazo</b><small>#35 · Finalizado</small></div><span class="pill ok">Finalizado</span></div>
+        <div class="card"><div class="ic g"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg></div><div class="txt"><b>Paso de corriente</b><small>#33 · Finalizado</small></div><span class="pill ok">Finalizado</span></div>
+        </div>
+      <div class="nav-wrap">
+        <div class="nav">
+          <div class="nav-notch"></div>
+          <div class="tabs">
+            <button class="tab active">
+              <span class="ind"></span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9.5 21v-6h5v6"/></svg>
+              <span class="lbl">Inicio</span>
+            </button>
+            <button class="tab">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4z"/><path d="M8 6v12"/></svg>
+              <span class="lbl">Disponibles</span>
+            </button>
+            <span></span>
+            <button class="tab">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v4H7z"/><path d="M5 7h14v14H5z"/><path d="M9 11h6M9 15h6"/></svg>
+              <span class="lbl">Mis solicitudes</span>
+            </button>
+            <button class="tab">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+              <span class="lbl">Perfil</span>
+            </button>
+          </div>
+          <button class="fab" aria-label="Actualizar ubicación">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
+          </button>
+          <span class="fab-lbl">Ubicación</span>
+        </div>
+      </div>
+    </div>
+    <figcaption><span class="tag p">Técnico</span> <b>Inicio</b> · centro: actualizar ubicación / disponibilidad</figcaption>
+  </figure>
+
+  <!-- ============ ADMIN · INICIO ============ -->
+  <figure>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i></span></div>
+      <div class="body">
+        <div class="title-row"><h2>Administración</h2></div>
+        <div class="admin-grid">
+          <div class="acard"><div class="ic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 3.5a3.4 3.4 0 0 1 0 6.4M18 20a6.5 6.5 0 0 0-2.4-5"/></svg></div><b>Usuarios</b><small>Gestionar usuarios</small></div>
+          <div class="acard"><div class="ic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div><b>Servicios</b><small>Configurar servicios</small></div>
+          <div class="acard"><div class="ic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v5l2 2v5h12v-5l2-2z"/><path d="M12 5v6"/></svg></div><b>Tarifas</b><small>Gestionar precios</small></div>
+          <div class="acard"><span class="soon">Pronto</span><div class="ic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg></div><b>Ciudades</b><small>Zonas de cobertura</small></div>
+          <div class="acard"><span class="soon">Pronto</span><div class="ic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></div><b>Reportes</b><small>Estadísticas</small></div>
+          <div class="acard"><span class="soon">Pronto</span><div class="ic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.6l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14.9H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.4 8L4.3 8a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></div><b>Configuración</b><small>Ajustes generales</small></div>
+        </div>
+      </div>
+      <div class="nav-wrap">
+        <div class="nav">
+          <div class="nav-notch"></div>
+          <div class="tabs">
+            <button class="tab active">
+              <span class="ind"></span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9.5 21v-6h5v6"/></svg>
+              <span class="lbl">Inicio</span>
+            </button>
+            <button class="tab">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 3.5a3.4 3.4 0 0 1 0 6.4M18 20a6.5 6.5 0 0 0-2.4-5"/></svg>
+              <span class="lbl">Usuarios</span>
+            </button>
+            <span></span>
+            <button class="tab">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+              <span class="lbl">Servicios</span>
+            </button>
+            <button class="tab">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+              <span class="lbl">Perfil</span>
+            </button>
+          </div>
+          <button class="fab" aria-label="Tarifas">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v5l2 2v5h12v-5l2-2z"/><path d="M12 5v6"/></svg>
+          </button>
+          <span class="fab-lbl">Tarifas</span>
+        </div>
+      </div>
+    </div>
+    <figcaption><span class="tag p">Admin</span> <b>Inicio</b> · centro: Tarifas · tab: Usuarios / Servicios / Perfil</figcaption>
+  </figure>
+</div>
+
+<div class="notes">
+  <div class="note">
+    <h3>Mapeo por rol</h3>
+    <table>
+      <tr><td>Cliente</td><td>Inicio · Vehículos · <b>Solicitar</b> · Solicitudes · Perfil</td></tr>
+      <tr><td>Técnico</td><td>Inicio · Disponibles · <b>Ubicación</b> · Mis solicitudes · Perfil</td></tr>
+      <tr><td>Admin</td><td>Inicio · Usuarios · <b>Tarifas</b> · Servicios · Perfil</td></tr>
+      <tr><td>Centro</td><td>Inicio · Perfil (sin botón central)</td></tr>
+    </table>
+  </div>
+  <div class="note">
+    <h3>Reglas de implementación</h3>
+    <ul>
+      <li>Barra solo &lt; 768 px; en escritorio se mantiene el AppBar actual.</li>
+      <li>Centro = acción principal del rol (push fuera del shell).</li>
+      <li>Activo = indicador + icono relleno + label en negrita (no solo color).</li>
+      <li>Tokens: activo <code>#085FFF</code> (5.13:1), inactivo <code>#5F5F5F</code> (6.12:1), centro <code>#6C4CE0</code> (blanco 5.60:1).</li>
+      <li>Área táctil ≥ 48 px; FAB 60 px; respeta <code>safe-area</code> inferior.</li>
+      <li><code>StatefulShellRoute.indexedStack</code>: cada tab conserva scroll y polling.</li>
+    </ul>
+  </div>
+</div>
+
+</body>
+</html>

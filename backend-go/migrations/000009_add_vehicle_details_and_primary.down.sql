@@ -1,0 +1,5 @@
+BEGIN;
+ALTER TABLE users DROP COLUMN IF EXISTS primary_vehicle_id;
+ALTER TABLE vehicles DROP COLUMN IF EXISTS tire_type;
+ALTER TABLE vehicles DROP COLUMN IF EXISTS engine_cc;
+COMMIT;

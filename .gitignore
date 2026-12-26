@@ -22,3 +22,11 @@ RoadassistAssets/
 # Node/uvicorn genérico
 node_modules/
 __pycache__/
+# Variables locales de docker compose (secretos)
+.env
+
+# Artefactos de sesión de la herramienta de diseño (scratch, no del proyecto)
+design/session-*/
+
+# Backend Laravel legado (solo local, NO se sube al repositorio)
+backend/

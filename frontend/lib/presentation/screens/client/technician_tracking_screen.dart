@@ -2,10 +2,17 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:intl/intl.dart';
 import '../../providers/service_provider.dart';
+import '../../themes/app_theme.dart';
+import '../../widgets/contact_actions.dart';
+import '../../widgets/status_badge.dart';
+import '../../../core/network/api_exception.dart';
+import '../../../core/utils/format.dart';
+import '../../../core/utils/eta.dart';
 import '../../../data/models/service_request_model.dart';
 
 class TechnicianTrackingScreen extends ConsumerStatefulWidget {
@@ -17,9 +24,19 @@ class TechnicianTrackingScreen extends ConsumerStatefulWidget {
   ConsumerState<TechnicianTrackingScreen> createState() => _TechnicianTrackingScreenState();
 }
 
-class _TechnicianTrackingScreenState extends ConsumerState<TechnicianTrackingScreen> {
+class _TechnicianTrackingScreenState extends ConsumerState<TechnicianTrackingScreen>
+    with SingleTickerProviderStateMixin {
   final MapController _mapController = MapController();
   Timer? _refreshTimer;
+
+  /// Animación del marcador del técnico: interpola entre la posición anterior y
+  /// la nueva para que no "salte" cada 5 s (intervalo del polling).
+  late final AnimationController _markerAnimation = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 4500),
+  );
+  LatLng? _animFrom;
+  LatLng? _animTo;
 
   @override
   void initState() {
@@ -28,10 +45,74 @@ class _TechnicianTrackingScreenState extends ConsumerState<TechnicianTrackingScr
   }
 
   void _startTimer() {
-    _refreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      ref.read(serviceRequestsProvider.notifier).refreshRequest(widget.requestId);
-      _checkStopTimer();
-    });
+    _refreshTimer = Timer.periodic(const Duration(seconds: 5), (_) => _tick());
+  }
+
+  Future<void> _tick() async {
+    await ref
+        .read(serviceRequestsProvider.notifier)
+        .refreshRequest(widget.requestId);
+    _checkStopTimer();
+    _animateTechnician();
+  }
+
+  /// Arranca la interpolación hacia la nueva posición del técnico, si cambió.
+  void _animateTechnician() {
+    final request = ref.read(serviceRequestsProvider).valueOrNull
+        ?.firstWhereOrNull((r) => r.id == widget.requestId);
+    final tech = request?.technician;
+    if (tech?.latitude == null || tech?.longitude == null) return;
+
+    final target = LatLng(tech!.latitude!, tech.longitude!);
+    if (_animTo != null &&
+        (_animTo!.latitude - target.latitude).abs() < 1e-7 &&
+        (_animTo!.longitude - target.longitude).abs() < 1e-7) {
+      return; // sin cambio real
+    }
+
+    _animFrom = _currentTechPos(request) ?? target;
+    _animTo = target;
+    _markerAnimation.forward(from: 0);
+  }
+
+  /// Posición del técnico a pintar en este instante (interpolada si anima).
+  LatLng? _currentTechPos(ServiceRequest? request) {
+    final from = _animFrom;
+    final to = _animTo;
+    if (from != null && to != null) {
+      final t = _markerAnimation.value;
+      return LatLng(
+        from.latitude + (to.latitude - from.latitude) * t,
+        from.longitude + (to.longitude - from.longitude) * t,
+      );
+    }
+    final tech = request?.technician;
+    if (tech?.latitude != null && tech?.longitude != null) {
+      return LatLng(tech!.latitude!, tech.longitude!);
+    }
+    return null;
+  }
+
+  /// Texto de ETA para la tarjeta del técnico (o `null` si no aplica).
+  String? _etaText(ServiceRequest request) {
+    final techPos = _currentTechPos(request);
+    if (techPos == null) return null;
+
+    switch (request.status) {
+      case 'on_site':
+        return 'El técnico está en el lugar';
+      case 'assigned':
+      case 'on_way':
+        final eta = Eta.minutes(
+          LatLng(request.latitude, request.longitude),
+          techPos,
+        );
+        if (eta == null) return null;
+        if (eta == 0) return 'El técnico está llegando';
+        return 'Llega en ~$eta min';
+      default:
+        return null;
+    }
   }
 
   void _checkStopTimer() {
@@ -46,6 +127,7 @@ class _TechnicianTrackingScreenState extends ConsumerState<TechnicianTrackingScr
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    _markerAnimation.dispose();
     super.dispose();
   }
 
@@ -56,31 +138,27 @@ class _TechnicianTrackingScreenState extends ConsumerState<TechnicianTrackingScr
       point: LatLng(request.latitude, request.longitude),
       width: 40,
       height: 40,
-      child: Tooltip(
+      child: const Tooltip(
         message: 'Tu ubicación',
-        child: const Icon(
+        child: Icon(
           Icons.location_on,
-          color: Colors.blue,
+          color: AppColors.primary,
           size: 40,
         ),
       ),
     ));
 
-    if (request.technician != null &&
-        request.technician!.latitude != null &&
-        request.technician!.longitude != null) {
+    final techPos = _currentTechPos(request);
+    if (request.technician != null && techPos != null) {
       markers.add(Marker(
-        point: LatLng(
-          request.technician!.latitude!,
-          request.technician!.longitude!,
-        ),
+        point: techPos,
         width: 40,
         height: 40,
         child: Tooltip(
           message: request.technician!.user?.name ?? 'Técnico',
           child: const Icon(
             Icons.location_on,
-            color: Colors.green,
+            color: AppColors.success,
             size: 40,
           ),
         ),
@@ -103,10 +181,11 @@ class _TechnicianTrackingScreenState extends ConsumerState<TechnicianTrackingScr
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Seguimiento #${widget.requestId}'),
+        title: Text('Seguimiento · ${solId(widget.requestId)}'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
+            tooltip: 'Actualizar seguimiento',
             onPressed: () =>
                 ref.read(serviceRequestsProvider.notifier).refreshRequest(widget.requestId),
           ),
@@ -120,7 +199,31 @@ class _TechnicianTrackingScreenState extends ConsumerState<TechnicianTrackingScr
           return _buildContent(request);
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, s) => Center(child: Text('Error: $e')),
+        error: (e, s) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.textSecondary),
+                const SizedBox(height: 12),
+                Text(
+                  e is ApiException ? e.message : 'No se pudo cargar el seguimiento',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed: () => ref
+                      .read(serviceRequestsProvider.notifier)
+                      .refreshRequest(widget.requestId),
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: const Text('Reintentar'),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -143,7 +246,13 @@ class _TechnicianTrackingScreenState extends ConsumerState<TechnicianTrackingScr
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.roadassist.app',
               ),
-              MarkerLayer(markers: _buildMarkers(request)),
+              // El marcador del técnico se interpola entre polls para que no
+              // "salte" cada 5 s; solo se reconstruye la capa de marcadores.
+              AnimatedBuilder(
+                animation: _markerAnimation,
+                builder: (_, __) =>
+                    MarkerLayer(markers: _buildMarkers(request)),
+              ),
             ],
           ),
         ),
@@ -217,24 +326,50 @@ class _TechnicianTrackingScreenState extends ConsumerState<TechnicianTrackingScr
                                     if (request.technician!.specialty != null)
                                       Text(
                                         request.technician!.specialty!,
-                                        style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                                       ),
                                     Row(
                                       children: [
-                                        const Icon(Icons.star, size: 16, color: Colors.amber),
+                                        // La nota numérica de al lado ya comunica
+                                        // el valor; la estrella es decorativa.
+                                        const Icon(Icons.star, size: 16, color: AppColors.rating),
                                         Text(' ${request.technician!.rating.toStringAsFixed(1)}'),
                                       ],
                                     ),
                                   ],
                                 ),
                               ),
-                              IconButton(
-                                icon: const Icon(Icons.phone, color: Colors.green),
-                                onPressed: () {},
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.message, color: Colors.blue),
-                                onPressed: () {},
+                            ],
+                          ),
+                          if (_etaText(request) != null) ...[
+                            const SizedBox(height: AppSpacing.sm),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.access_time,
+                                  size: 18,
+                                  color: AppColors.primary,
+                                ),
+                                const SizedBox(width: AppSpacing.xs),
+                                Expanded(
+                                  child: Text(
+                                    _etaText(request)!,
+                                    style: AppTypography.item,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          const Divider(height: 20),
+                          Row(
+                            children: [
+                              const Text('Contactar', style: AppTypography.label),
+                              const Spacer(),
+                              // Llamar / SMS / WhatsApp. Antes eran dos botones
+                              // con `onPressed: () {}` que no hacían nada.
+                              ContactActions(
+                                phone: request.technician!.user?.phone,
+                                name: request.technician!.user?.name ?? 'el técnico',
                               ),
                             ],
                           ),
@@ -276,6 +411,18 @@ class _TechnicianTrackingScreenState extends ConsumerState<TechnicianTrackingScr
                     ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => _cancelRequest(),
+                  icon: const Icon(Icons.cancel_outlined),
+                  label: const Text('Cancelar solicitud'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.onDangerContainer,
+                    side: const BorderSide(color: AppColors.dangerContainer),
+                    minimumSize: const Size.fromHeight(52),
+                    textStyle: AppTypography.labelLg,
+                  ),
+                ),
               ],
             ),
           ),
@@ -284,46 +431,42 @@ class _TechnicianTrackingScreenState extends ConsumerState<TechnicianTrackingScr
     );
   }
 
-  Widget _buildStatusChip(String status) {
-    Color color;
-    String label;
-    switch (status) {
-      case 'pending':
-        color = Colors.orange;
-        label = 'Pendiente';
-        break;
-      case 'assigned':
-        color = Colors.blue;
-        label = 'Asignado';
-        break;
-      case 'on_way':
-        color = Colors.purple;
-        label = 'En camino';
-        break;
-      case 'on_site':
-        color = Colors.teal;
-        label = 'En sitio';
-        break;
-      case 'in_progress':
-        color = Colors.amber;
-        label = 'En proceso';
-        break;
-      case 'finished':
-        color = Colors.green;
-        label = 'Finalizado';
-        break;
-      case 'cancelled':
-        color = Colors.red;
-        label = 'Cancelado';
-        break;
-      default:
-        color = Colors.grey;
-        label = status;
-    }
-    return Chip(
-      label: Text(label, style: const TextStyle(color: Colors.white)),
-      backgroundColor: color,
+  Future<void> _cancelRequest() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cancelar solicitud'),
+        content: const Text('¿Seguro que quieres cancelar la solicitud?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('No'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Sí, cancelar'),
+          ),
+        ],
+      ),
     );
+    if (confirmed != true || !mounted) return;
+    final ok = await ref
+        .read(serviceRequestsProvider.notifier)
+        .cancelRequest(widget.requestId);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(ok ? 'Solicitud cancelada' : 'No se pudo cancelar'),
+        backgroundColor: ok ? AppColors.success : AppColors.danger,
+      ),
+    );
+    if (ok) context.go('/');
+  }
+
+  Widget _buildStatusChip(String status) {
+    // Delegado en StatusBadge: ver request_detail_screen.dart. La versión
+    // anterior duplicaba el mapeo con colores de Material inaccesibles.
+    return StatusBadge(status: status);
   }
 
   Widget _buildTimeline(ServiceRequest request) {
@@ -351,14 +494,14 @@ class _TechnicianTrackingScreenState extends ConsumerState<TechnicianTrackingScr
                   height: 12,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: item.isCompleted ? Colors.green : Colors.grey[300],
+                    color: item.isCompleted ? AppColors.success : AppColors.divider,
                   ),
                 ),
                 if (!isLast)
                   Container(
                     width: 2,
                     height: 30,
-                    color: item.isCompleted ? Colors.green : Colors.grey[300],
+                    color: item.isCompleted ? AppColors.success : AppColors.divider,
                   ),
               ],
             ),
@@ -373,13 +516,13 @@ class _TechnicianTrackingScreenState extends ConsumerState<TechnicianTrackingScr
                       item.title,
                       style: TextStyle(
                         fontWeight: item.isCompleted ? FontWeight.bold : FontWeight.normal,
-                        color: item.isCompleted ? Colors.black : Colors.grey,
+                        color: item.isCompleted ? Colors.black : AppColors.textSecondary,
                       ),
                     ),
                     if (item.dateTime != null)
                       Text(
                         DateFormat('dd/MM HH:mm').format(item.dateTime!),
-                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                       ),
                   ],
                 ),
@@ -418,9 +561,9 @@ class _DetailRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: Colors.grey[600]),
+          Icon(icon, size: 20, color: AppColors.textSecondary),
           const SizedBox(width: 8),
-          Text('$label: ', style: TextStyle(color: Colors.grey[600])),
+          Text('$label: ', style: const TextStyle(color: AppColors.textSecondary)),
           Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
         ],
       ),

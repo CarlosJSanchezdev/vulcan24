@@ -53,6 +53,13 @@ jobs:
         working-directory: backend
         run: php artisan key:generate
 
+      # La suite usa `roadassist_test` (fijada en phpunit.xml con <server force="true">),
+      # para que RefreshDatabase nunca migre la base de datos de desarrollo.
+      - name: Create test database
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -c "CREATE DATABASE roadassist_test;"
+
       - name: Run Migrations
         working-directory: backend
         env:

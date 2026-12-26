@@ -1,216 +1,188 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../providers/auth_provider.dart';
-import '../../providers/service_provider.dart';
-import '../../../core/network/api_exception.dart';
 
+import '../../providers/auth_provider.dart';
+import '../../themes/app_theme.dart';
+import '../../widgets/app_bottom_nav.dart';
+import '../../widgets/ui.dart';
+
+/// Panel de administración (rediseño Stitch): hero oscuro + módulos.
 class AdminHomeScreen extends ConsumerWidget {
   const AdminHomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authState = ref.watch(authStateProvider);
-    final requestsAsync = ref.watch(serviceRequestsProvider);
-    final user = authState.user;
+    final user = ref.watch(authStateProvider).user;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Administración'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              await ref.read(authStateProvider.notifier).logout();
-              if (context.mounted) {
-                context.go('/login');
-              }
-            },
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () => ref.read(serviceRequestsProvider.notifier).loadRequests(),
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Card(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Row(
+              children: [
+                const CircleAvatar(
+                  radius: 22,
+                  backgroundColor: AppColors.textPrimary,
+                  child: Text(
+                    'A',
+                    style: TextStyle(
+                      color: AppColors.onDark,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 17,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CircleAvatar(
-                        radius: 30,
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        child: const Icon(Icons.admin_panel_settings, color: Colors.white, size: 30),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              user?.name ?? 'Administrador',
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                            ),
-                            const Text('Panel de control total'),
-                          ],
-                        ),
-                      ),
+                      Text('Administración',
+                          style: AppTypography.headlineMd
+                              .copyWith(color: AppColors.textPrimary)),
+                      Text('Panel de control RoadAssist',
+                          style: AppTypography.bodySm
+                              .copyWith(color: AppColors.inkMuted)),
                     ],
                   ),
                 ),
+                IconButton(
+                  icon: const Icon(Icons.person_outline_rounded),
+                  tooltip: 'Perfil',
+                  onPressed: () => context.push('/profile'),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.logout_rounded),
+                  tooltip: 'Cerrar sesión',
+                  onPressed: () async {
+                    await ref.read(authStateProvider.notifier).logout();
+                    if (context.mounted) context.go('/login');
+                  },
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Container(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              decoration: BoxDecoration(
+                color: AppColors.textPrimary,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                boxShadow: AppColors.navShadow,
               ),
-              const SizedBox(height: 24),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
+              child: Row(
                 children: [
-                  _AdminCard(
-                    icon: Icons.people,
-                    title: 'Usuarios',
-                    subtitle: 'Gestionar usuarios',
-                    color: Colors.blue,
-                    onTap: () => context.push('/admin/users'),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.darkCardElevated,
+                      borderRadius: BorderRadius.circular(AppRadius.tile),
+                    ),
+                    child: const Icon(Icons.admin_panel_settings_rounded,
+                        color: AppColors.primary, size: 24),
                   ),
-                  _AdminCard(
-                    icon: Icons.build,
-                    title: 'Servicios',
-                    subtitle: 'Configurar servicios',
-                    color: Colors.green,
-                    onTap: () => context.push('/admin/services'),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user?.name ?? 'Administrador',
+                          style: AppTypography.headlineMd
+                              .copyWith(color: AppColors.onDark),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Panel de control total · Moto',
+                          style: AppTypography.bodySm
+                              .copyWith(color: AppColors.onDarkMuted),
+                        ),
+                      ],
+                    ),
                   ),
-                  _AdminCard(
-                    icon: Icons.attach_money,
-                    title: 'Tarifas',
-                    subtitle: 'Gestionar precios',
-                    color: Colors.orange,
-                    onTap: () => context.push('/admin/tariffs'),
-                  ),
-                  _AdminCard(
-                    icon: Icons.location_city,
-                    title: 'Ciudades',
-                    subtitle: 'Zonas de cobertura',
-                    color: Colors.purple,
-                    badge: 'Próximamente',
-                    onTap: () => _showComingSoon(context, 'Ciudades'),
-                  ),
-                  _AdminCard(
-                    icon: Icons.analytics,
-                    title: 'Reportes',
-                    subtitle: 'Estadísticas',
-                    color: Colors.teal,
-                    badge: 'Próximamente',
-                    onTap: () => _showComingSoon(context, 'Reportes'),
-                  ),
-                  _AdminCard(
-                    icon: Icons.settings,
-                    title: 'Configuración',
-                    subtitle: 'Ajustes generales',
-                    color: Colors.grey,
-                    badge: 'Próximamente',
-                    onTap: () => _showComingSoon(context, 'Configuración'),
+                  const UiBadge(
+                    label: '24/7',
+                    background: AppColors.successContainer,
+                    foreground: AppColors.onSuccessContainer,
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
-              const Text(
-                'Actividad Reciente',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              requestsAsync.when(
-                data: (requests) {
-                  if (requests.isEmpty) {
-                    return Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Center(
-                          child: Text('Sin actividad reciente', style: TextStyle(color: Colors.grey[600])),
-                        ),
-                      ),
-                    );
-                  }
-                  return Column(
-                    children: requests.take(10).map((request) {
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        child: ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: _getStatusColor(request.status),
-                            child: Icon(_getStatusIcon(request.status), color: Colors.white, size: 20),
-                          ),
-                          title: Text('${request.service?.name ?? 'Servicio'} #${request.id}'),
-                          subtitle: Text('${request.user?.name ?? 'Usuario'} - ${request.statusDisplayName}'),
-                          trailing: Text(
-                            request.createdAt != null ? '${request.createdAt!.day}/${request.createdAt!.month}' : '',
-                            style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  );
-                },
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, s) => Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      const Icon(Icons.cloud_off_rounded, size: 48, color: Colors.grey),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'No pudimos cargar las solicitudes',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        e is ApiException ? e.message : 'Verifica tu conexión',
-                        style: const TextStyle(color: Colors.grey, fontSize: 13),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(height: 24),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.15,
+              children: [
+                _AdminCard(
+                  icon: Icons.group_rounded,
+                  title: 'Usuarios',
+                  subtitle: 'Gestionar roles y mecánicos',
+                  background: AppColors.primaryContainer,
+                  foreground: AppColors.onPrimaryContainer,
+                  onTap: () => context.push('/admin/users'),
+                ),
+                _AdminCard(
+                  icon: Icons.build_rounded,
+                  title: 'Servicios',
+                  subtitle: 'Catálogo y tarifas moto',
+                  background: AppColors.successContainer,
+                  foreground: AppColors.onSuccessContainer,
+                  onTap: () => context.push('/admin/services'),
+                ),
+                _AdminCard(
+                  icon: Icons.local_offer_rounded,
+                  title: 'Tarifas',
+                  subtitle: 'Reglas dinámicas',
+                  background: AppColors.warningContainer,
+                  foreground: AppColors.onWarningContainer,
+                  onTap: () => context.push('/admin/tariffs'),
+                ),
+                _AdminCard(
+                  icon: Icons.location_city_rounded,
+                  title: 'Ciudades',
+                  subtitle: 'Zonas de cobertura',
+                  background: AppColors.purpleLight,
+                  foreground: AppColors.purple,
+                  soon: true,
+                  onTap: () => _showComingSoon(context, 'Ciudades'),
+                ),
+                _AdminCard(
+                  icon: Icons.bar_chart_rounded,
+                  title: 'Reportes',
+                  subtitle: 'Métricas y tiempos',
+                  background: AppColors.tealLight,
+                  foreground: AppColors.teal,
+                  soon: true,
+                  onTap: () => _showComingSoon(context, 'Reportes'),
+                ),
+                _AdminCard(
+                  icon: Icons.settings_rounded,
+                  title: 'Ajustes',
+                  subtitle: 'Parámetros globales',
+                  background: AppColors.surfaceContainer,
+                  foreground: AppColors.onSurfaceContainer,
+                  soon: true,
+                  onTap: () => _showComingSoon(context, 'Ajustes'),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
+      bottomNavigationBar: const AppBottomNav(current: AppTab.inicio),
     );
-  }
-
-  Color _getStatusColor(String status) {
-    switch (status) {
-      case 'pending': return Colors.orange;
-      case 'assigned': return Colors.blue;
-      case 'on_way': return Colors.purple;
-      case 'on_site': return Colors.teal;
-      case 'in_progress': return Colors.amber;
-      case 'finished': return Colors.green;
-      case 'cancelled': return Colors.red;
-      default: return Colors.grey;
-    }
-  }
-
-  IconData _getStatusIcon(String status) {
-    switch (status) {
-      case 'pending': return Icons.schedule;
-      case 'assigned': return Icons.person_pin;
-      case 'on_way': return Icons.directions_car;
-      case 'on_site': return Icons.location_on;
-      case 'in_progress': return Icons.build;
-      case 'finished': return Icons.check_circle;
-      case 'cancelled': return Icons.cancel;
-      default: return Icons.help;
-    }
   }
 }
 
@@ -218,62 +190,59 @@ class _AdminCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
-  final Color color;
+  final Color background;
+  final Color foreground;
   final VoidCallback onTap;
-  final String? badge;
+  final bool soon;
 
   const _AdminCard({
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.color,
+    required this.background,
+    required this.foreground,
     required this.onTap,
-    this.badge,
+    this.soon = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return UiCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Icon(icon, size: 36, color: color),
-                  if (badge != null)
-                    Positioned(
-                      right: -8,
-                      top: -4,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.amber.shade700,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          badge!,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(AppRadius.tile),
+                ),
+                child: Icon(icon, color: foreground, size: 22),
               ),
-              const SizedBox(height: 8),
-              Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              Text(subtitle, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+              const Spacer(),
+              if (soon)
+                const UiBadge(
+                  label: 'Pronto',
+                  background: AppColors.warningContainer,
+                  foreground: AppColors.onWarningContainer,
+                ),
             ],
           ),
-        ),
+          const Spacer(),
+          Text(title,
+              style: AppTypography.titleMd
+                  .copyWith(color: AppColors.textPrimary)),
+          const SizedBox(height: 2),
+          Text(subtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.bodySm.copyWith(color: AppColors.inkMuted)),
+        ],
       ),
     );
   }
@@ -283,7 +252,7 @@ void _showComingSoon(BuildContext context, String feature) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
       content: Text('$feature: funcionalidad en desarrollo'),
-      backgroundColor: Colors.amber.shade700,
+      backgroundColor: AppColors.textPrimary,
       duration: const Duration(seconds: 3),
     ),
   );

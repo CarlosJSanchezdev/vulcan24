@@ -1,0 +1,306 @@
+{
+  "cliente_inicio_motociclista": {
+    "mae": 30.35,
+    "similitud_mae_pct": 88.1,
+    "pixeles_dentro_24_pct": 82.5,
+    "pixeles_dentro_48_pct": 83.7,
+    "ssim_rgb": 0.6588,
+    "ssim_gris": 0.646,
+    "hist_sim_pct": 85.5,
+    "mae_bandas": [
+      19.2,
+      4.8,
+      41.4,
+      29.8,
+      48.8
+    ]
+  },
+  "cliente_historial_de_solicitudes": {
+    "mae": 17.67,
+    "similitud_mae_pct": 93.1,
+    "pixeles_dentro_24_pct": 85.3,
+    "pixeles_dentro_48_pct": 91.0,
+    "ssim_rgb": 0.6382,
+    "ssim_gris": 0.6319,
+    "hist_sim_pct": 85.8,
+    "mae_bandas": [
+      16.0,
+      19.8,
+      19.3,
+      18.7,
+      11.5
+    ]
+  },
+  "cliente_mis_motos": {
+    "mae": 18.9,
+    "similitud_mae_pct": 92.6,
+    "pixeles_dentro_24_pct": 86.8,
+    "pixeles_dentro_48_pct": 90.1,
+    "ssim_rgb": 0.7464,
+    "ssim_gris": 0.7325,
+    "hist_sim_pct": 81.3,
+    "mae_bandas": [
+      18.3,
+      21.7,
+      33.1,
+      5.8,
+      9.5
+    ]
+  },
+  "cliente_perfil": {
+    "mae": 12.27,
+    "similitud_mae_pct": 95.2,
+    "pixeles_dentro_24_pct": 91.9,
+    "pixeles_dentro_48_pct": 93.8,
+    "ssim_rgb": 0.7575,
+    "ssim_gris": 0.7549,
+    "hist_sim_pct": 86.1,
+    "mae_bandas": [
+      12.4,
+      18.0,
+      13.0,
+      8.4,
+      10.3
+    ]
+  },
+  "cliente_solicitar_servicio": {
+    "mae": 27.67,
+    "similitud_mae_pct": 89.2,
+    "pixeles_dentro_24_pct": 81.8,
+    "pixeles_dentro_48_pct": 84.8,
+    "ssim_rgb": 0.5761,
+    "ssim_gris": 0.5597,
+    "hist_sim_pct": 86.5,
+    "mae_bandas": [
+      27.5,
+      38.1,
+      19.1,
+      24.8,
+      37.1
+    ]
+  },
+  "mec_nico_panel_principal": {
+    "mae": 21.86,
+    "similitud_mae_pct": 91.4,
+    "pixeles_dentro_24_pct": 86.5,
+    "pixeles_dentro_48_pct": 87.7,
+    "ssim_rgb": 0.7465,
+    "ssim_gris": 0.735,
+    "hist_sim_pct": 84.7,
+    "mae_bandas": [
+      25.4,
+      44.1,
+      30.6,
+      1.9,
+      8.1
+    ]
+  },
+  "mec_nico_solicitudes_disponibles": {
+    "mae": 27.53,
+    "similitud_mae_pct": 89.2,
+    "pixeles_dentro_24_pct": 84.0,
+    "pixeles_dentro_48_pct": 86.0,
+    "ssim_rgb": 0.6573,
+    "ssim_gris": 0.6439,
+    "hist_sim_pct": 86.3,
+    "mae_bandas": [
+      25.0,
+      22.1,
+      38.8,
+      31.0,
+      8.1
+    ]
+  },
+  "mec_nico_mis_servicios": {
+    "mae": 15.63,
+    "similitud_mae_pct": 93.9,
+    "pixeles_dentro_24_pct": 90.2,
+    "pixeles_dentro_48_pct": 91.8,
+    "ssim_rgb": 0.7661,
+    "ssim_gris": 0.7599,
+    "hist_sim_pct": 87.9,
+    "mae_bandas": [
+      18.8,
+      17.1,
+      23.8,
+      7.9,
+      8.0
+    ]
+  },
+  "mec_nico_perfil": {
+    "mae": 20.39,
+    "similitud_mae_pct": 92.0,
+    "pixeles_dentro_24_pct": 88.5,
+    "pixeles_dentro_48_pct": 90.1,
+    "ssim_rgb": 0.7387,
+    "ssim_gris": 0.7368,
+    "hist_sim_pct": 83.8,
+    "mae_bandas": [
+      14.4,
+      24.1,
+      35.4,
+      9.9,
+      8.1
+    ]
+  },
+  "admin_panel_principal": {
+    "mae": 14.68,
+    "similitud_mae_pct": 94.2,
+    "pixeles_dentro_24_pct": 89.8,
+    "pixeles_dentro_48_pct": 93.4,
+    "ssim_rgb": 0.7451,
+    "ssim_gris": 0.743,
+    "hist_sim_pct": 87.9,
+    "mae_bandas": [
+      23.4,
+      20.5,
+      13.4,
+      12.6,
+      6.9
+    ]
+  },
+  "admin_gestionar_usuarios": {
+    "mae": 10.5,
+    "similitud_mae_pct": 95.9,
+    "pixeles_dentro_24_pct": 91.0,
+    "pixeles_dentro_48_pct": 93.9,
+    "ssim_rgb": 0.7554,
+    "ssim_gris": 0.7478,
+    "hist_sim_pct": 88.4,
+    "mae_bandas": [
+      15.8,
+      12.4,
+      11.2,
+      8.0,
+      6.8
+    ]
+  },
+  "admin_gestionar_servicios": {
+    "mae": 18.4,
+    "similitud_mae_pct": 92.8,
+    "pixeles_dentro_24_pct": 87.4,
+    "pixeles_dentro_48_pct": 89.9,
+    "ssim_rgb": 0.6783,
+    "ssim_gris": 0.6681,
+    "hist_sim_pct": 86.5,
+    "mae_bandas": [
+      21.6,
+      24.9,
+      18.7,
+      17.6,
+      8.9
+    ]
+  },
+  "admin_perfil": {
+    "mae": 10.31,
+    "similitud_mae_pct": 96.0,
+    "pixeles_dentro_24_pct": 93.3,
+    "pixeles_dentro_48_pct": 95.1,
+    "ssim_rgb": 0.8088,
+    "ssim_gris": 0.8088,
+    "hist_sim_pct": 86.8,
+    "mae_bandas": [
+      11.5,
+      20.5,
+      9.6,
+      5.3,
+      6.9
+    ]
+  },
+  "onboarding_crea_tu_cuenta": {
+    "mae": 17.29,
+    "similitud_mae_pct": 93.2,
+    "pixeles_dentro_24_pct": 89.0,
+    "pixeles_dentro_48_pct": 92.8,
+    "ssim_rgb": 0.7235,
+    "ssim_gris": 0.7135,
+    "hist_sim_pct": 89.7,
+    "mae_bandas": [
+      12.7,
+      24.7,
+      15.2,
+      18.7,
+      13.9
+    ]
+  },
+  "modal_editar_perfil_motociclista": {
+    "mae": 49.7,
+    "similitud_mae_pct": 80.5,
+    "pixeles_dentro_24_pct": 74.3,
+    "pixeles_dentro_48_pct": 75.7,
+    "ssim_rgb": 0.6252,
+    "ssim_gris": 0.6141,
+    "hist_sim_pct": 88.3,
+    "mae_bandas": [
+      23.0,
+      58.7,
+      54.8,
+      66.9,
+      21.5
+    ]
+  },
+  "modal_editar_perfil_mec_nico": {
+    "mae": 62.64,
+    "similitud_mae_pct": 75.4,
+    "pixeles_dentro_24_pct": 67.4,
+    "pixeles_dentro_48_pct": 68.6,
+    "ssim_rgb": 0.6122,
+    "ssim_gris": 0.6042,
+    "hist_sim_pct": 82.1,
+    "mae_bandas": [
+      22.5,
+      91.6,
+      55.5,
+      94.3,
+      21.5
+    ]
+  },
+  "modal_editar_perfil_administrador": {
+    "mae": 63.42,
+    "similitud_mae_pct": 75.1,
+    "pixeles_dentro_24_pct": 67.1,
+    "pixeles_dentro_48_pct": 68.3,
+    "ssim_rgb": 0.6102,
+    "ssim_gris": 0.603,
+    "hist_sim_pct": 81.6,
+    "mae_bandas": [
+      22.9,
+      94.8,
+      55.8,
+      94.6,
+      21.5
+    ]
+  },
+  "modal_cambiar_rol_de_usuario": {
+    "mae": 47.21,
+    "similitud_mae_pct": 81.5,
+    "pixeles_dentro_24_pct": 73.6,
+    "pixeles_dentro_48_pct": 75.0,
+    "ssim_rgb": 0.653,
+    "ssim_gris": 0.642,
+    "hist_sim_pct": 86.5,
+    "mae_bandas": [
+      22.7,
+      41.0,
+      58.1,
+      65.9,
+      21.5
+    ]
+  },
+  "modal_crear_o_editar_servicio": {
+    "mae": 48.3,
+    "similitud_mae_pct": 81.1,
+    "pixeles_dentro_24_pct": 75.1,
+    "pixeles_dentro_48_pct": 76.3,
+    "ssim_rgb": 0.6466,
+    "ssim_gris": 0.6351,
+    "hist_sim_pct": 88.9,
+    "mae_bandas": [
+      22.8,
+      56.7,
+      55.1,
+      62.4,
+      21.5
+    ]
+  }
+}

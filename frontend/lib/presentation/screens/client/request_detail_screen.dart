@@ -1,28 +1,88 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:latlong2/latlong.dart';
 import '../../providers/service_provider.dart';
+import '../../widgets/contact_actions.dart';
+import '../../widgets/evidence_gallery.dart';
+import '../../widgets/status_badge.dart';
 import '../../../data/models/service_request_model.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/utils/eta.dart';
+import '../../themes/app_theme.dart';
 
-class RequestDetailScreen extends ConsumerWidget {
+class RequestDetailScreen extends ConsumerStatefulWidget {
   final int requestId;
 
   const RequestDetailScreen({super.key, required this.requestId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RequestDetailScreen> createState() =>
+      _RequestDetailScreenState();
+}
+
+class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen>
+    with WidgetsBindingObserver {
+  Timer? _pollTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _startPolling();
+  }
+
+  void _startPolling() {
+    _pollTimer?.cancel();
+    // La trazabilidad (estados) debe reflejarse en vivo mientras el cliente la
+    // mira: el técnico avanza on_way → on_site → in_progress → finished. Antes
+    // esta pantalla era estática y solo se actualizaba al entrar/salir.
+    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) => _pollTick());
+  }
+
+  void _stopPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = null;
+  }
+
+  Future<void> _pollTick() async {
+    await ref
+        .read(serviceRequestsProvider.notifier)
+        .refreshRequest(widget.requestId);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      _stopPolling();
+    } else if (state == AppLifecycleState.resumed) {
+      _startPolling();
+      _pollTick();
+    }
+  }
+
+  @override
+  void dispose() {
+    _stopPolling();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final requestsAsync = ref.watch(serviceRequestsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Solicitud #$requestId'),
+        title: Text('Solicitud #${widget.requestId}'),
       ),
       body: requestsAsync.when(
         data: (requests) {
           final request = requests.firstWhere(
-            (r) => r.id == requestId,
+            (r) => r.id == widget.requestId,
             orElse: () => throw Exception('Solicitud no encontrada'),
           );
           return _RequestDetailContent(request: request);
@@ -33,7 +93,7 @@ class RequestDetailScreen extends ConsumerWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.cloud_off_rounded, size: 48, color: Colors.grey),
+              const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.textSecondary),
               const SizedBox(height: 8),
               const Text(
                 'No pudimos cargar la solicitud',
@@ -43,7 +103,7 @@ class RequestDetailScreen extends ConsumerWidget {
               const SizedBox(height: 4),
               Text(
                 e is ApiException ? e.message : 'Verifica tu conexión',
-                style: const TextStyle(color: Colors.grey, fontSize: 13),
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -79,10 +139,7 @@ class _RequestDetailContent extends ConsumerWidget {
                     children: [
                       Text(
                         request.service?.name ?? 'Servicio',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: AppTypography.title,
                       ),
                       _StatusChip(status: request.status),
                     ],
@@ -105,7 +162,31 @@ class _RequestDetailContent extends ConsumerWidget {
                       icon: Icons.person,
                       label: 'Técnico',
                       value: request.technician!.user?.name ?? '-',
+                      // Llamar / SMS / WhatsApp, en la misma fila del técnico.
+                      trailing: ContactActions(
+                        phone: request.technician!.user?.phone,
+                        name: request.technician!.user?.name ?? 'el técnico',
+                      ),
                     ),
+                    if (_etaText(request) != null) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.access_time,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _etaText(request)!,
+                              style: AppTypography.item,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                   if (request.totalPrice != null) ...[
                     const SizedBox(height: 12),
@@ -127,6 +208,10 @@ class _RequestDetailContent extends ConsumerWidget {
               ),
             ),
           ),
+          if (request.evidences.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            EvidenceGallery(evidences: request.evidences),
+          ],
           const SizedBox(height: 16),
           Card(
             child: Padding(
@@ -138,7 +223,8 @@ class _RequestDetailContent extends ConsumerWidget {
                     'Historial de estados',
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -231,8 +317,8 @@ class _RequestDetailContent extends ConsumerWidget {
                   );
                 },
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.red,
-                  side: const BorderSide(color: Colors.red),
+                  foregroundColor: AppColors.danger,
+                  side: const BorderSide(color: AppColors.danger),
                 ),
                 child: const Text('Cancelar solicitud'),
               ),
@@ -263,47 +349,9 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color color;
-    String label;
-
-    switch (status) {
-      case 'pending':
-        color = Colors.orange;
-        label = 'Pendiente';
-        break;
-      case 'assigned':
-        color = Colors.blue;
-        label = 'Asignado';
-        break;
-      case 'on_way':
-        color = Colors.purple;
-        label = 'En camino';
-        break;
-      case 'on_site':
-        color = Colors.teal;
-        label = 'En sitio';
-        break;
-      case 'in_progress':
-        color = Colors.amber;
-        label = 'En proceso';
-        break;
-      case 'finished':
-        color = Colors.green;
-        label = 'Finalizado';
-        break;
-      case 'cancelled':
-        color = Colors.red;
-        label = 'Cancelado';
-        break;
-      default:
-        color = Colors.grey;
-        label = status;
-    }
-
-    return Chip(
-      label: Text(label, style: const TextStyle(color: Colors.white)),
-      backgroundColor: color,
-    );
+    // Delegado en StatusBadge: el mapeo de estado -> color estaba duplicado aquí
+    // con colores de Material (blanco sobre naranja/ámbar/verde = 1.6-3.7:1).
+    return StatusBadge(status: status);
   }
 }
 
@@ -312,18 +360,23 @@ class _InfoRow extends StatelessWidget {
   final String label;
   final String value;
 
+  /// Acciones que pertenecen a este dato (p. ej. llamar/SMS al técnico).
+  /// Van en la misma fila, alineadas a la derecha, para no romper la lectura.
+  final Widget? trailing;
+
   const _InfoRow({
     required this.icon,
     required this.label,
     required this.value,
+    this.trailing,
   });
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(icon, size: 20, color: Colors.grey),
+        Icon(icon, size: 20, color: AppColors.textSecondary),
         const SizedBox(width: 8),
         Expanded(
           child: Column(
@@ -331,15 +384,13 @@ class _InfoRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey[600],
-                ),
+                style: AppTypography.label,
               ),
-              Text(value),
+              Text(value, style: AppTypography.item),
             ],
           ),
         ),
+        if (trailing != null) trailing!,
       ],
     );
   }
@@ -372,14 +423,14 @@ class _TimelineItem extends StatelessWidget {
               height: 12,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isCompleted ? Colors.green : Colors.grey[300],
+                color: isCompleted ? AppColors.success : AppColors.divider,
               ),
             ),
             if (!isLast)
               Container(
                 width: 2,
                 height: 30,
-                color: isCompleted ? Colors.green : Colors.grey[300],
+                color: isCompleted ? AppColors.success : AppColors.divider,
               ),
           ],
         ),
@@ -392,18 +443,17 @@ class _TimelineItem extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontWeight: isCompleted ? FontWeight.bold : FontWeight.normal,
-                    color: isCompleted ? Colors.black : Colors.grey,
+                  style: AppTypography.item.copyWith(
+                    fontWeight: isCompleted ? FontWeight.w700 : FontWeight.w500,
+                    color: isCompleted
+                        ? AppColors.textPrimary
+                        : AppColors.textSecondary,
                   ),
                 ),
                 if (subtitle.isNotEmpty)
                   Text(
                     subtitle,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey[600],
-                    ),
+                    style: AppTypography.body,
                   ),
               ],
             ),
@@ -411,5 +461,26 @@ class _TimelineItem extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// Texto de ETA del técnico asignado (o `null` si no aplica al estado actual).
+String? _etaText(ServiceRequest request) {
+  final tech = request.technician;
+  if (tech?.latitude == null || tech?.longitude == null) return null;
+
+  switch (request.status) {
+    case 'on_site':
+      return 'El técnico está en el lugar';
+    case 'assigned':
+    case 'on_way':
+      final eta = Eta.minutes(
+        LatLng(request.latitude, request.longitude),
+        LatLng(tech!.latitude!, tech.longitude!),
+      );
+      if (eta == null) return null;
+      return eta == 0 ? 'El técnico está llegando' : 'Llega en ~$eta min';
+    default:
+      return null;
   }
 }

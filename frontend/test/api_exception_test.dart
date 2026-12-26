@@ -11,8 +11,10 @@ void main() {
       );
       final apiError = ApiException.fromDioError(e);
 
-      expect(apiError.message.toLowerCase(), contains('tiempo'));
-      expect(apiError.message.toLowerCase(), contains('conexión'));
+      expect(
+        apiError.message,
+        'La conexión está tardando demasiado. Verifique su internet.',
+      );
     });
 
     test('fromDioError connectionError returns no-connection message', () {
@@ -63,6 +65,24 @@ void main() {
     });
 
     test('fromDioError badResponse with unknown format returns generic', () {
+      // 503 no tiene caso específico en ApiException: ejercita la rama genérica
+      // que incluye el status code. (500 tiene mensaje propio, ver test siguiente.)
+      final e = DioException(
+        type: DioExceptionType.badResponse,
+        response: Response(
+          requestOptions: RequestOptions(path: '/test'),
+          statusCode: 503,
+          data: 'Service Unavailable',
+        ),
+        requestOptions: RequestOptions(path: '/test'),
+      );
+      final apiError = ApiException.fromDioError(e);
+
+      expect(apiError.statusCode, 503);
+      expect(apiError.message, contains('503'));
+    });
+
+    test('fromDioError badResponse 500 returns internal server message', () {
       final e = DioException(
         type: DioExceptionType.badResponse,
         response: Response(
@@ -75,7 +95,8 @@ void main() {
       final apiError = ApiException.fromDioError(e);
 
       expect(apiError.statusCode, 500);
-      expect(apiError.message, contains('500'));
+      expect(apiError.message, contains('Error interno del servidor'));
+      expect(apiError.isServerError, isTrue);
     });
 
     test('fromDioError cancel returns cancelled message', () {

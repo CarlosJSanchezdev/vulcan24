@@ -1,0 +1,48 @@
+name: backend-go
+
+on:
+  push:
+    paths: ["backend-go/**", ".github/workflows/backend-go.yml"]
+    branches: [main, develop]
+  pull_request:
+    paths: ["backend-go/**", ".github/workflows/backend-go.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend-go
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: roadassist_go_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s --health-timeout=5s --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache-dependency-path: backend-go/go.sum
+
+      - name: fmt check
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+
+      - name: vet
+        run: go vet ./...
+
+      - name: build
+        run: go build ./...
+
+      - name: test
+        run: go test ./... -v -race
+        env:
+          TEST_DATABASE_URL: "host=127.0.0.1 user=postgres password=secret dbname=roadassist_go_test port=5432 sslmode=disable"
+          JWT_SECRET: ci-test-secret

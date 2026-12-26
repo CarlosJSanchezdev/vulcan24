@@ -1,0 +1,76 @@
+/* Banner de consentimiento de cookies (RoadAssist).
+   Se muestra antes de que cargue Flutter; alto z-index para quedar por encima
+   del lienzo de la app. */
+#cookie-consent-banner {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483647;
+  max-width: 640px;
+  margin: 0 auto;
+  background: #ffffff;
+  color: #1A1A1A;
+  border: 1px solid #E5E7EB;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(11, 61, 145, 0.18);
+  padding: 16px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+#cookie-consent-banner p {
+  margin: 0 0 12px;
+}
+
+#cookie-consent-banner a {
+  color: #085FFF;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+#cookie-consent-banner .cookie-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+#cookie-consent-banner button {
+  font: inherit;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 10px 16px;
+  min-height: 44px;
+  cursor: pointer;
+  border: 1px solid #E5E7EB;
+  background: #ffffff;
+  color: #1A1A1A;
+}
+
+#cookie-consent-banner button.primary {
+  background: #085FFF;
+  border-color: #085FFF;
+  color: #ffffff;
+}
+
+#cookie-consent-banner button:focus-visible {
+  outline: 3px solid #085FFF;
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  #cookie-consent-banner .cookie-actions button {
+    flex: 1 1 auto;
+  }
+}
+
+/* Barra inferior móvil (Flutter, < 768 px): ocupa ~106 px en la parte baja.
+   En la primera visita el banner se coloca por encima para no tapar la
+   navegación (pestañas + botón central). */
+@media (max-width: 767px) {
+  #cookie-consent-banner {
+    bottom: 118px;
+  }
+}

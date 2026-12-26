@@ -1,0 +1,48 @@
+# Producción: nginx con TLS + certbot (emisión/renovación de certificados).
+#
+# Se usa junto al stack base (backend-go/postgres/redis) desde la raíz del repo:
+#
+#   docker compose -p roadassist -f deploy/docker-compose.prod.yml up -d
+#
+# El primer arranque (certificados incluidos) lo automatiza
+# `deploy/setup-server.sh`; renovación en README.
+#
+# Variables opcionales:
+#   HTTP_PORT / HTTPS_PORT   puertos del host (80/443).
+#   WEB_ROOT                 build del frontend (../frontend/build/web).
+#   CERTBOT_CERTS/WWW        volumen de certificados/ACME (certbot_certs/certbot_www).
+#   COMPOSE_NETWORK          red del stack base (panku_default).
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./nginx/roadassist.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/security-headers.conf:/etc/nginx/snippets/security-headers.conf:ro
+      - ${CERTBOT_CERTS:-certbot_certs}:/etc/letsencrypt:ro
+      - ${CERTBOT_WWW:-certbot_www}:/var/www/certbot:ro
+      - ${WEB_ROOT:-../frontend/build/web}:/var/www/roadassist/build/web:ro
+    networks:
+      - roadassist
+
+  certbot:
+    image: certbot/certbot
+    # Solo se usa con `--profile certs` (setup y renovación por cron).
+    profiles: ["certs"]
+    volumes:
+      - ${CERTBOT_CERTS:-certbot_certs}:/etc/letsencrypt
+      - ${CERTBOT_WWW:-certbot_www}:/var/www/certbot
+    networks:
+      - roadassist
+
+volumes:
+  certbot_certs:
+  certbot_www:
+
+networks:
+  roadassist:
+    external: true
+    name: ${COMPOSE_NETWORK:-panku_default}

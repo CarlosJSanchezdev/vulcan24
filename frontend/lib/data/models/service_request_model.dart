@@ -4,6 +4,7 @@ import 'service_model.dart';
 import 'technician_model.dart';
 import 'user_model.dart';
 import 'payment_model.dart';
+import 'evidence_model.dart';
 
 class ServiceRequest extends Equatable {
   final int id;
@@ -25,7 +26,11 @@ class ServiceRequest extends Equatable {
   final User? user;
   final Payment? payment;
 
-  ServiceRequest({
+  /// Evidencias antes/después. Solo vienen en el detalle (`GET /requests/{id}`),
+  /// no en el listado, para no cargar base64 de imágenes en cada lista.
+  final List<Evidence> evidences;
+
+  const ServiceRequest({
     required this.id,
     required this.userId,
     required this.vehicleId,
@@ -44,6 +49,7 @@ class ServiceRequest extends Equatable {
     this.technician,
     this.user,
     this.payment,
+    this.evidences = const [],
   });
 
   factory ServiceRequest.fromJson(Map<String, dynamic> json) {
@@ -80,6 +86,9 @@ class ServiceRequest extends Equatable {
           : null,
       user: json['user'] != null ? User.fromJson(json['user']) : null,
       payment: json['payment'] != null ? Payment.fromJson(json['payment']) : null,
+      evidences: (json['evidences'] as List<dynamic>? ?? const [])
+          .map((e) => Evidence.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
   }
 
@@ -138,5 +147,6 @@ class ServiceRequest extends Equatable {
         scheduledAt,
         finishedAt,
         createdAt,
+        evidences.length,
       ];
 }

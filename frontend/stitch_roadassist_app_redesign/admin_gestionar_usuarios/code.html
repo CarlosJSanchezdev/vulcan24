@@ -1,0 +1,265 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RoadAssist — Gestionar Usuarios</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'electric-blue': '#085FFF',
+        'on-electric-blue': '#FFFFFF',
+        'primary': '#085FFF',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#0051DF',
+        'primary-container': '#EFF0FF',
+        'on-primary-container': '#00297A',
+        'ink': '#111827',
+        'on-ink': '#FFFFFF',
+        'ink-muted': '#575E70',
+        'surface': '#F3F4F6',
+        'on-surface': '#111827',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#111827',
+        'surface-container': '#E1E2E4',
+        'on-surface-container': '#191C1E',
+        'surface-container-low': '#FBFCFE',
+        'on-surface-container-low': '#191C1E',
+        'dark-card': '#141B2B',
+        'on-dark-card': '#FFFFFF',
+        'dark-card-elevated': '#293040',
+        'on-dark-card-elevated': '#EDF0FF',
+        'on-dark-muted': '#A4ABBF',
+        'outline': '#C5C6C8',
+        'outline-subtle': '#E1E2E4',
+        'success': '#008A3B',
+        'on-success': '#070707',
+        'success-container': '#C5FFC8',
+        'on-success-container': '#003914',
+        'warning': '#EE9800',
+        'on-warning': '#2A1700',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'danger': '#BF0715',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFEDEA',
+        'on-danger-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface flex flex-col pb-28" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Admin Header (Shell Parity with PanelAdmin) -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-11 h-11 rounded-full bg-ink text-on-ink flex items-center justify-center font-headline text-headline-md shrink-0">
+          <span data-design-text-token="headline-md">A</span>
+        </div>
+        <div class="flex flex-col">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Administración</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">Panel de control RoadAssist</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <a href="../admin-profile/PerfilAdmin.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Perfil de administrador" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card border border-outline-subtle text-ink hover:bg-surface-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-headline-md">person</span>
+        </a>
+        <a href="../auth-register/CrearCuenta.html" data-component-id="button-icon-logout" data-component-type="button" data-component-variant="icon" aria-label="Cerrar sesión" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card border border-outline-subtle text-ink hover:bg-surface-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-headline-md">logout</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="px-page-margin flex flex-col gap-gutter-lg">
+
+      <div class="flex items-center justify-between gap-gutter-md">
+        <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-ink">Gestionar usuarios</h1>
+        <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[28px] h-7 px-gutter-sm bg-primary-container text-on-primary-container rounded-full tabular-nums">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">4</span>
+        </span>
+      </div>
+
+      <!-- User Cards -->
+      <section aria-label="Listado de usuarios" class="flex flex-col gap-gutter-md">
+
+        <!-- User 1: Admin -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-card text-on-surface-card rounded-lg p-gutter-lg border border-outline-subtle shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-11 h-11 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;">admin_panel_settings</span>
+            </div>
+            <div class="flex flex-col">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-ink">Administrador</h2>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">admin@roadassist.co</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-outline-subtle">
+            <span class="bg-warning-container text-on-warning-container px-gutter-md py-gutter-xs rounded-full font-label text-label-sm">Administrador</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-ink-muted">Tu rol actual</span>
+          </div>
+        </article>
+
+        <!-- User 2: Motociclista -->
+        <article data-component-id="card-elevated-2" data-component-type="card" data-component-variant="elevated" class="bg-surface-card text-on-surface-card rounded-lg p-gutter-lg border border-outline-subtle shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-11 h-11 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;">two_wheeler</span>
+            </div>
+            <div class="flex flex-col">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-ink">Carlos Sánchez</h2>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">carlos.sanchez@roadassist.co</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-outline-subtle">
+            <span class="bg-primary-container text-on-primary-container px-gutter-md py-gutter-xs rounded-full font-label text-label-sm">Motociclista</span>
+            <button type="button" class="inline-flex items-center gap-gutter-xs text-primary font-label text-label-sm hover:underline">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">swap_horiz</span>
+              <span data-design-text-token="label-sm">Cambiar rol</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- User 3: Mecánico Juan -->
+        <article data-component-id="card-elevated-3" data-component-type="card" data-component-variant="elevated" class="bg-surface-card text-on-surface-card rounded-lg p-gutter-lg border border-outline-subtle shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAnso85dQmx9QAD76ZYVkSe7KZrtdzKrPi8a9ZR10o19qSvwLKhqyR4QmXOVhfXFJoNww7keqO8cQ5N4Uw4jWosiaGWflX1MRmKZHR3dwIZl_bCaleiTiqB-IjQOzLinYUxJ8A2fxPsKDC05ioa_2jk1a4eJb2N3lsy32-PNdZU8l7B4oA-Fba6gKLpxa6JDEFS2m6KVVLpN7d_Yykzv8CakfexVfI6rTrM8nxDP3SrDIfsao3qhSWG2g" alt="Juan Pérez" class="w-11 h-11 rounded-full object-cover shrink-0">
+            <div class="flex flex-col">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-ink">Juan Pérez</h2>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">juan.perez@roadassist.co</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-outline-subtle">
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs bg-success-container text-on-success-container px-gutter-md py-gutter-xs rounded-full">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Mecánico</span>
+            </span>
+            <button type="button" class="inline-flex items-center gap-gutter-xs text-primary font-label text-label-sm hover:underline">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">swap_horiz</span>
+              <span data-design-text-token="label-sm">Cambiar rol</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- User 4: Mecánico Andrés -->
+        <article data-component-id="card-elevated-4" data-component-type="card" data-component-variant="elevated" class="bg-surface-card text-on-surface-card rounded-lg p-gutter-lg border border-outline-subtle shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-11 h-11 rounded-full bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;">engineering</span>
+            </div>
+            <div class="flex flex-col">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-ink">Andrés Gómez</h2>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">andres.gomez@roadassist.co</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-xs border-t border-outline-subtle">
+            <span data-component-id="badge-success-2" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs bg-success-container text-on-success-container px-gutter-md py-gutter-xs rounded-full">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Mecánico</span>
+            </span>
+            <button type="button" class="inline-flex items-center gap-gutter-xs text-primary font-label text-label-sm hover:underline">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">swap_horiz</span>
+              <span data-design-text-token="label-sm">Cambiar rol</span>
+            </button>
+          </div>
+        </article>
+
+      </section>
+
+    </main>
+
+    <!-- Floating Bottom Navigation (Admin Shell) -->
+    <nav aria-label="Navegación administrativa" class="fixed bottom-4 inset-x-0 z-30 px-page-margin max-w-md mx-auto">
+      <div class="bg-surface-card border border-outline-subtle rounded-full shadow-lg px-gutter-md py-gutter-sm flex items-center justify-between relative">
+        <a href="../admin-home/PanelAdmin.html" class="flex flex-col items-center gap-0.5 px-gutter-sm py-gutter-xs text-ink-muted hover:text-ink">
+          <span class="material-symbols-outlined text-headline-md">home</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Inicio</span>
+        </a>
+        <a href="GestionarUsuarios.html" class="flex flex-col items-center gap-0.5 px-gutter-sm py-gutter-xs text-primary">
+          <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;">group</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Usuarios</span>
+        </a>
+
+        <!-- Center Tarifas FAB -->
+        <a href="../admin-services/GestionarServicios.html" aria-label="Tarifas y servicios" class="-mt-8 w-14 h-14 rounded-full bg-primary hover:bg-primary-hover text-on-primary shadow-lg flex items-center justify-center border-4 border-surface transition-transform duration-state-change">
+          <span class="material-symbols-outlined text-headline-lg">local_offer</span>
+        </a>
+
+        <a href="../admin-services/GestionarServicios.html" class="flex flex-col items-center gap-0.5 px-gutter-sm py-gutter-xs text-ink-muted hover:text-ink">
+          <span class="material-symbols-outlined text-headline-md">build</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Servicios</span>
+        </a>
+        <a href="../admin-profile/PerfilAdmin.html" class="flex flex-col items-center gap-0.5 px-gutter-sm py-gutter-xs text-ink-muted hover:text-ink">
+          <span class="material-symbols-outlined text-headline-md">person</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Perfil</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+
+</body></html>

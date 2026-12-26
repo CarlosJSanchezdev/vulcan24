@@ -1,0 +1,9 @@
+# Binarios
+/api/
+bin/
+build/
+
+# Perfiles de go
+*.pprof
+*.test
+coverage.*

@@ -1,334 +1,39 @@
-# RoadAssist Colombia
+# RoadAssist Colombia — Documentación
 
-Plataforma digital de asistencia vehicular tipo Uber/Rappi para Colombia.
+> ⚠️ **Este archivo (`Agents.txt`) está OBSOLETO y se conserva solo por compatibilidad.**
+>
+> Su contenido era un duplicado antiguo de `AGENTS.md` y **contradecía al código**.
+> La documentación vigente es:
+>
+> - **[`AGENTS.md`](AGENTS.md)** — guía operativa para agentes/developers (fuente de verdad interna).
+> - **[`README.md`](README.md)** — visión general del proyecto.
+> - **[`API.md`](API.md)** — referencia de la API REST.
+> - **[`FRONTEND.md`](FRONTEND.md)** — arquitectura del frontend Flutter.
+> - **[`CHANGELOG.md`](CHANGELOG.md)** — historial de versiones.
+> - **[`database/README.md`](database/README.md)** — modelo de datos.
 
-## Estructura del Proyecto
+---
 
-```
-/Panku
-├── backend/                    # Laravel 12 API REST
-├── frontend/                   # Flutter App
-├── database/                   # Documentación
-├── docker-compose.yml
-├── Panku_PRD.docx
-└── AGENTS.md
-```
+## Correcciones aplicadas a la copia antigua
 
-## Info general
-- Backend corre en Docker (postgres + redis), disponible en `http://localhost:8000`
-- Frontend web: `flutter run -d web-server --release --web-hostname=0.0.0.0 --web-port=8080`
-- Si se cambian dependencias: `flutter clean && flutter pub get` antes de run
-- No hay PHP/Composer/Flutter en PATH — usar rutas absolutas: `$HOME/.flutter/flutter/bin/flutter`, Docker para backend
-- Respuestas en español
+Estos datos de `Agents.txt` eran incorrectos frente al código fuente actual:
 
-## Backend - Laravel 12
-- **Puerto:** 8000
-- **Puerto API:** 8000/api
-- **Base de datos:** PostgreSQL via Docker
+| Dato obsoleto en `Agents.txt` | Realidad verificada en el código |
+|---|---|
+| Rate limit global "60 rpm" | `Limit::perMinute(300)` en `backend/bootstrap/app.php`, y `throttle:3,1` en `forgot-password` (no solo login/register) |
+| `GET /services` era "público" | Está dentro del grupo `auth:api` → **requiere autenticación** (`backend/routes/api.php`) |
+| Rate limit "throttle:5,1 en login, register, forgot-password" | `forgot-password` usa `throttle:3,1` |
+| No mencionaba tarifas | Existen `GET/POST/PUT/DELETE /api/rates` + `POST /api/rates/calculate` (solo admin) |
+| No mencionaba `/admin/tariffs` | Existe `AdminTariffsScreen` y ruta `/admin/tariffs` |
+| No mencionaba `payment_gateway` ignorado | `PaymentController::store` siempre usa Wompi y guarda `payment_gateway='wompi'` |
+| No mencionaba `forgot-password` sin envío real | Valida el email pero **no envía correo ni genera token de reset** |
+| Lista de rutas frontend sin `/admin/tariffs` | La ruta está registrada en `router_provider.dart` |
+| Modelos frontend sin `Rate` | `Rate` existe en `frontend/lib/data/models/rate_model.dart` |
 
-### Comandos
-```bash
-cd backend
+Referencia completa y detallada de cada hallazgo: sección **8. Inconsistencias detectadas** de
+[`API.md`](API.md) y sección **17. Inconsistencias detectadas** de [`FRONTEND.md`](FRONTEND.md).
 
-# Migraciones y seeders
-php artisan migrate:fresh --seed
+---
 
-# Servidor (via Docker)
-docker compose up -d
-
-# JWT
-php artisan jwt:secret
-
-# Limpiar cache (JWT cacheado causa 401)
-php artisan config:clear
-
-# Tests
-./vendor/bin/phpunit
-# or
-php artisan test
-
-# Tinker
-php artisan tinker
-```
-
-### API Endpoints
-
-**Autenticación** `/api/auth/`
-- POST register (auto-crea Technician si role=technician), login, logout, forgot-password
-- POST refresh
-- GET me (retorna User con technician relation cargada)
-
-**Vehículos** `/api/vehicles`
-- GET, POST (auth requerida)
-- GET, PUT, DELETE /{id}
-
-**Servicios** `/api/services`
-- GET público (admin ve todos)
-- POST, PUT, DELETE (admin)
-
-**Solicitudes** `/api/requests`
-- GET, POST
-- GET, PUT /{id} (libera técnico cuando status=finished, envía FCM push al cliente)
-- POST /{id}/accept (técnico acepta solicitud pendiente, role technician, envía FCM push al cliente)
-
-**Técnicos** `/api/technicians`
-- GET (lista)
-- GET /nearby?latitude=&longitude=&radius=
-- PUT /{id}/location, /{id}/status
-
-**Pagos** `/api/payments`
-- POST, GET /{id}
-- POST /callback
-
-**FCM** `/api/fcm`
-- POST /update-token
-
-**Calificaciones** `/api/ratings`
-- POST
-
-**Usuarios** `/api/users` (admin)
-- GET (lista todos los usuarios)
-- PUT /{id}/role (cambiar rol)
-
-### Roles
-- client, technician, service_center, admin
-
-### Estados Solicitud
-pending → assigned → on_way → on_site → in_progress → finished/cancelled
-
-### Datos de Prueba
-- Admin: admin@roadassist.co / password
-- Cliente: carlos@example.com / password
-- Técnico: juan@roadassist.co / password
-
-### Flujo asignación técnica
-1. Cliente crea solicitud (status=pending, sin técnico)
-2. Técnicos disponibles ven solicitudes pendientes en TechnicianHomeScreen ("Solicitudes Disponibles")
-3. Técnico hace clic en "Aceptar" → POST /api/requests/{id}/accept → status=assigned, technician_id set, availability=false
-4. FCMService envía push al cliente: "Solicitud asignada"
-5. Técnico ve solicitud aceptada en "Mis Solicitudes" y avanza estado: on_way → on_site → in_progress → finished
-6. FCMService envía push al cliente en cada cambio de estado
-7. Al llegar a finished, `releaseTechnician()` libera al técnico (availability=true)
-
-### Arquitectura Backend
-- `TechnicianAssignmentService` — asigna técnico más cercano geográficamente + releaseTechnician
-- `ServiceRequest::status` — constantes de estado
-- `User::technician()` — relación 1:1 con Technician
-- `auth:api` middleware usa JWT. Para API sin token: `$middleware->redirectGuestsTo(fn() => null)` en bootstrap/app.php + Exception handlers para AuthenticationException y UnauthorizedHttpException
-- `RateLimiter::for('api')` — 60 rpm por usuario/IP, throttle:5,1 en auth routes (login, register, forgot-password). Definido en `bootstrap/app.php` `booted()`
-- `FCMService` — envía push al cliente cuando técnico acepta (`notifyServiceRequestAssigned`) o cambia estado (`notifyServiceStatusChanged`)
-- `AuthController@register` — auto-crea registro `Technician` cuando `role=technician` (DB transaction). `Technician` con `availability=false`, `specialty='Mecánica general'`
-- `bootstrap/app.php` — `RateLimiter::for('api')` definido en `booted()`, `throttle:api` aplicado en rutas autenticadas de `api.php`
-
-## Frontend - Flutter
-
-### Estructura Clean Architecture
-```
-lib/
-├── core/
-│   ├── constants/api_constants.dart
-│   ├── network/
-│   │   ├── api_client.dart  (Dio + interceptor JWT refresh + Cache-Control: no-cache)
-│   │   └── api_exception.dart  (mapeo de errores Dio a mensajes en español)
-│   └── services/notification_service.dart (FCM, omitido en web)
-├── data/
-│   ├── models/ (User, Vehicle, Service, Technician, ServiceRequest [Equatable], Payment)
-│   └── repositories/ (Auth, Vehicle, Service, ServiceRequest, Technician, Payment)
-├── presentation/
-│   ├── providers/ (Auth, Service, Router)
-│   ├── screens/
-│   │   ├── auth/ (Login, Register)
-│   │   ├── client/ (Home, RequestService, RequestDetail, MyVehicles, TechnicianTracking, Payment)
-│   │   ├── technician/ (TechnicianHome, TechnicianRequestDetail)
-│   │   ├── service_center/ (ServiceCenterHome)
-│   │   └── admin/ (AdminHome, AdminServices, AdminUsers)
-│   ├── widgets/ (LocationPicker [flutter_map], status_badge, empty_state, section_header, metric_card)
-│   └── themes/ (app_theme.dart)
-```
-Nota: directorios legacy vacíos (`lib/models/`, `lib/providers/`, etc.) fueron eliminados. Solo se usa `presentation/`.
-
-### Riverpod Patterns
-- **ServiceRequestsNotifier**: `StateNotifier<AsyncValue<List<ServiceRequest>>>`
-  - `loadRequests()` — fetch + AsyncValue.loading completo
-  - `silentRefresh()` — actualiza sin pasar por loading (reemplaza value interno), loggea errores con `debugPrint`
-  - `updateStatus()` — usa response del PUT para reemplazar solo ese item (1 HTTP)
-  - `cancelRequest()` — lo mismo con status=cancelled
-  - `refreshRequest(id)` — trae solo 1 request por ID (usado en TechnicianTrackingScreen)
-- **Reactividad granular**: `ServiceRequest extends Equatable` con props. Usar `ref.watch(provider.select(...))` para suscripciones por request ID
-- **Auth**: JWT token guardado en `flutter_secure_storage` (localStorage en web)
-- **Polling automático**: `Timer.periodic(5s)` en HomeScreen y TechnicianHomeScreen con `WidgetsBindingObserver`
-  - Pausa en background (`paused`/`inactive`), reanuda en `resumed` con refresh inmediato
-  - `_pollTick()` en `initState` para refresco inicial sin esperar primer intervalo
-  - Botón refresh manual 🔄 en app bar del técnico
-  - Detecta nuevas solicitudes pending → SnackBar "Nueva solicitud disponible"
-- **JWT refresh**: interceptor en `Dio` detecta 401 → llama `/auth/refresh` → reintenta request original. Solo desloguea si el refresh también falla
-- **ApiException**: mapea `DioException` a mensajes amigables en español (timeout, sin conexión, errores Laravel 422 con `errors` field)
-
-### Rutas
-- `/login` - Login
-- `/register` - Registro
-- `/` - Home (redirige según rol)
-- `/request-service` - Solicitar servicio (con mapa flutter_map)
-- `/request/:id` - Detalle de solicitud
-- `/track/:id` - Seguimiento en tiempo real del técnico (timer 5s + refreshRequest)
-- `/payment/:id` - Pantalla de pago (url_launcher a Wompi)
-- `/vehicles` - Gestión de vehículos
-- `/technician/request/:id` - Detalle para técnico (botones funcionales con loading state por botón)
-- `/admin/services` - Gestión de servicios (admin)
-- `/admin/users` - Gestión de usuarios (admin)
-
-### Roles y Vistas
-- **client** → HomeScreen, RequestServiceScreen, MyVehiclesScreen, TechnicianTrackingScreen, PaymentScreen
-- **technician** → TechnicianHomeScreen (ConsumerStatefulWidget, updateLocation/toggleAvailability funcionales, stats dinámicos, polling 5s, botón refresh), TechnicianRequestDetailScreen
-- **service_center** → ServiceCenterHomeScreen
-- **admin** → AdminHomeScreen, AdminServicesScreen, AdminUsersScreen
-
-### User Model — campos parseados
-```dart
-final int? technicianId;          // json['technician']['id']
-final bool? technicianAvailability; // json['technician']['availability']
-```
-Requiere `$user->load('technician')` en backend AuthController@me.
-
-### Mapas
-- **Librería**: `flutter_map` ^7.0.2 + `latlong2` ^0.9.1 (migrado desde `google_maps_flutter`)
-- **Tile source**: OpenStreetMap (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`)
-- **userAgentPackageName**: `com.roadassist.app` (requerido por ToS de OSM)
-- **Sin API key ni billing** — OSM es gratuito
-- `LocationPicker` widget reutilizable (selección de ubicación + marcadores)
-- `TechnicianTrackingScreen` con 2 marcadores (cliente azul + técnico verde)
-
-## Sprints Completados
-
-### Sprint 2 ✅ — Auth + CRUDs básicos
-- Auth backend (JWT) y frontend (Login, Register)
-- CRUD Vehículos (frontend + backend)
-- Solicitud de servicios
-- Pantallas técnico, centro de servicio, admin
-- CRUD Servicios (admin)
-
-### Sprint 3 ✅ — Mapas (OpenStreetMap)
-- Integración OpenStreetMap con flutter_map (migrado desde Google Maps)
-- Selección de ubicación en mapa (LocationPicker con flutter_map)
-- Mostrar técnicos cercanos
-- Seguimiento en tiempo real del técnico
-- Timeline de estados del servicio
-- Sin API key ni billing requerido (OSM gratuito)
-
-### Sprint 4 ✅ — FCM + Pagos
-- Firebase Cloud Messaging (backend + frontend)
-- FCMService para notificaciones
-- FCMController para token registration
-- Migración para fcm_token en users
-- PaymentScreen con métodos de pago
-- WompiService integración
-- Botón "Proceder al pago" en RequestDetail
-
-### Sprint 5 ✅ — Firebase/FCM
-- Firebase packages en pubspec.yaml (firebase_core, firebase_messaging)
-- NotificationService en Flutter
-- Integración FCM con auth_provider (registro de token post-login)
-- FCM route en api.php, config en services.php, FCM_SERVER_KEY en .env
-- ⚠️ Requiere google-services.json (config manual en Firebase Console)
-
-### Sprint 6 ✅ — Wompi Payment
-- Wompi config en services.php
-- Wompi env vars en .env
-- PaymentController.store() llama a WompiService.createPayment()
-- Campo payment_link en Payment model y migración
-- PaymentResource incluye payment_link
-- PaymentRepository retorna payment_link
-- url_launcher package agregado
-- PaymentScreen redirige a pasarela Wompi
-- ⚠️ Requiere credenciales Wompi reales (WOMPI_PUBLIC_KEY, WOMPI_PRIVATE_KEY)
-
-### Sprint 7 ✅ — Integration Tests
-- Model Factories: User, Vehicle, Service, Technician, ServiceRequest, Payment, Rating
-- Feature Tests: AuthController, VehicleController, ServiceController, ServiceRequestController, TechnicianController, PaymentController
-
-### Sprint 8 ✅ — Bugfixes y optimización
-- Botones vacíos en TechnicianHomeScreen y TechnicianRequestDetailScreen — ahora funcionales con Geolocator + API calls
-- releaseTechnician() — ahora se llama cuando status=finished en ServiceRequestController.update()
-- Cache browser — headers Cache-Control: no-cache añadidos en api_client.dart de Dio
-- Spinner en cada cambio de estado — silentRefresh() + updateStatus() optimizados (1 HTTP en vez de 2)
-- ServiceRequest extends Equatable — reactividad granular con select()
-- HTTP 500 en endpoints sin token — redirectGuestsTo(fn() => null) en bootstrap/app.php
-- Log limpiado
-- Asignación explícita de técnico — eliminada auto-asignación en ServiceRequestController@store, creado endpoint POST /api/requests/{id}/accept con lock pesimista anti-race-condition
-- TechnicianHomeScreen — dos secciones: "Solicitudes Disponibles" (pending, con botón Aceptar funcional) y "Mis Solicitudes" (asignadas, con botón Ver detalle)
-- TechnicianTrackingScreen — select() granular + refreshRequest() (1 HTTP/5s en vez de todas las requests) + timer se detiene en finished/cancelled
-
-### Sprint 9 ✅ — Seguridad, tiempo real, OSM, CI
-- Refresh automático JWT — interceptor en Dio detecta 401, llama /auth/refresh, reintenta request original
-- Rate limiting — RateLimiter::for('api') 60 rpm + throttle:5,1 en auth routes (login, register, forgot-password)
-- Auto-crear Technician en register — DB transaction crea Technician cuando role=technician
-- FCM push integrado — FCMService notifica al cliente al aceptar (notifyServiceRequestAssigned) y al cambiar estado (notifyServiceStatusChanged)
-- ApiException — mapeo centralizado de errores Dio a mensajes en español (timeout, sin conexión, errores Laravel 422)
-- Polling 5s en HomeScreen y TechnicianHomeScreen — Timer.periodic + WidgetsBindingObserver + SnackBar
-- Migración Google Maps → OpenStreetMap — flutter_map + latlong2, sin API keys ni billing
-- Tests frontend — service_request_model_test (4) + api_exception_test (7) + widget_test (1) = 12 tests
-- CI GitHub Actions — backend.yml (phpunit) + frontend.yml (analyze + test)
-- Directorios vacíos legacy eliminados de lib/ (models/, providers/, routes/, screens/, services/, themes/, widgets/)
-- Endpoint /api/users para admin (GET lista, PUT /{id}/role)
-- .env.example con instrucciones de credenciales FCM/Wompi
-- Google Maps API key removida de index.html (ya no se usa)
-- `ServiceRequest` tipado en cards (dynamic → ServiceRequest)
-- Botón refresh manual 🔄 en app bar del técnico
-
-## Pendiente
-1. ~~Arreglar HTTP 500 en auth no autenticado~~ ✅
-2. ~~Reescribir AGENTS.md~~ ✅
-3. ~~Asignación explícita del técnico~~ ✅
-4. ~~Pantalla tracking sin recarga completa~~ ✅
-5. Configurar google-services.json (Firebase Console)
-6. Agregar credenciales reales al .env (WOMPI_PUBLIC_KEY, WOMPI_PRIVATE_KEY, FCM_SERVER_KEY)
-7. Despliegue
-8. ~~Refresh automático JWT~~ ✅
-9. ~~Rate limiting~~ ✅
-10. ~~Auto-crear Technician en register~~ ✅
-11. ~~FCM push al aceptar/cambiar estado~~ ✅
-12. ~~Migración a OpenStreetMap~~ ✅
-13. ~~Tests frontend mínimos~~ ✅
-14. ~~CI GitHub Actions~~ ✅
-
-## Bugs conocidos y soluciones
-| Síntoma | Causa | Solución |
-|---------|-------|----------|
-| HTTP 500 en endpoints sin token | `auth` middleware redirige a ruta "login" inexistente | `$middleware->redirectGuestsTo(fn() => null)` en bootstrap/app.php |
-| Spinner en cada cambio de estado | `loadRequests()` siempre pasa por AsyncValue.loading | Usar `silentRefresh()` o `updateStatus()` |
-| Datos obsoletos mostrados | Browser cachea GETs de API | Headers `Cache-Control: no-cache` en Dio |
-| Técnicos no se liberan | `releaseTechnician()` no se llama al finalizar | Llamar en ServiceRequestController.update() cuando status=finished |
-| technician.id es null en frontend | `me()` no carga relación technician | Añadir `$user->load('technician')` en AuthController@me |
-| Técnico asignado sin aceptar | `store()` llama `assignNearestTechnician()` automáticamente | Eliminar auto-asignación, técnico acepta vía `POST /requests/{id}/accept` |
-| Pantalla tracking se recarga cada 5s | `silentRefresh()` trae TODAS las requests + watch completo del provider | Usar `select()` + `refreshRequest(id)` que trae solo 1 request por ID |
-| JWT expira y desloguea silenciosamente | Sin refresh automático | Interceptor Dio en api_client.dart detecta 401 → /auth/refresh |
-| 422 al re-aceptar solicitud ya aceptada | Técnico intenta aceptar solicitud en estado != pending | Comportamiento correcto; el botón debe ocultarse tras aceptar |
-| Cache stale tras cambiar dependencias | .dart_tool/flutter_build/ cachea imports viejos | `flutter clean && flutter pub get` antes de run |
-| Google Maps API key no funciona | Proyecto sin billing habilitado en Google Cloud | Migrado a OpenStreetMap (flutter_map), sin API keys |
-| flutter.js.map 404 en DevTools | Source maps no generados en modo dev | Warning cosmético, no afecta funcionalidad |
-
-## CI/CD
-- `.github/workflows/backend.yml` — PHP 8.4 + PostgreSQL + phpunit en cada PR/push a `backend/**`
-- `.github/workflows/frontend.yml` — Flutter analyze + test en cada PR/push a `frontend/**`
-- Bloquea merge si fallan los checks
-
-## Comandos útiles
-```bash
-# Frontend
-cd frontend
-flutter clean && flutter pub get  # tras cambiar dependencias
-flutter run -d web-server --release --web-hostname=0.0.0.0 --web-port=8080
-flutter analyze
-flutter test
-
-# Backend (via Docker)
-docker compose up -d
-docker compose exec backend php artisan config:clear
-docker compose exec backend php artisan migrate:fresh --seed
-docker compose exec backend ./vendor/bin/phpunit
-
-# Tests frontend
-cd frontend
-flutter test                          # todos
-flutter test test/api_exception_test.dart   # uno específico
-```
+**Última revisión de este aviso:** actualización de documentación consolidada.
+No editar el contenido técnico aquí: modificar `AGENTS.md` y los documentos enlazados.

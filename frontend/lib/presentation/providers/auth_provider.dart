@@ -8,6 +8,8 @@ import '../../data/repositories/service_repository.dart';
 import '../../data/repositories/service_request_repository.dart';
 import '../../data/repositories/technician_repository.dart';
 import '../../data/repositories/payment_repository.dart';
+import '../../data/repositories/emergency_contact_repository.dart';
+import '../../data/repositories/sos_repository.dart';
 import '../../data/models/user_model.dart';
 
 final apiClientProvider = Provider<ApiClient>((ref) => ApiClient());
@@ -34,6 +36,15 @@ final technicianRepositoryProvider = Provider<TechnicianRepository>((ref) {
 
 final paymentRepositoryProvider = Provider<PaymentRepository>((ref) {
   return PaymentRepository(ref.read(apiClientProvider));
+});
+
+final emergencyContactRepositoryProvider =
+    Provider<EmergencyContactRepository>((ref) {
+  return EmergencyContactRepository(ref.read(apiClientProvider));
+});
+
+final sosRepositoryProvider = Provider<SosRepository>((ref) {
+  return SosRepository(ref.read(apiClientProvider));
 });
 
 final authStateProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
@@ -113,13 +124,53 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> _checkAuth() async {
     final token = await _apiClient.getToken();
-    if (token != null) {
-      try {
-        final user = await _authRepository.getMe();
-        state = state.copyWith(user: user, isAuthenticated: true);
-      } catch (e) {
-        await _apiClient.clearToken();
-      }
+    // En web la sesión vive en una cookie HttpOnly (S10): aunque no haya token
+    // en memoria tras recargar, /auth/me puede autenticar con la cookie.
+    if (token == null && !kIsWeb) {
+      return;
+    }
+    try {
+      final user = await _authRepository.getMe();
+      state = state.copyWith(user: user, isAuthenticated: true);
+    } catch (e) {
+      await _apiClient.clearToken();
+    }
+  }
+
+  /// Relee el usuario autenticado desde la API para mantener el estado
+  /// sincronizado (p. ej. tras cambiar la disponibilidad del técnico desde la
+  /// hoja de acciones rápidas de la barra inferior). No propaga errores: si la
+  /// red falla se conserva el usuario actual.
+  /// F6: actualiza el perfil en la API y sincroniza el usuario en memoria.
+  /// Devuelve `null` si todo fue bien o un mensaje de error legible.
+  Future<String?> updateProfile({
+    String? name,
+    String? phone,
+    String? password,
+    String? currentPassword,
+    int? primaryVehicleId,
+  }) async {
+    try {
+      final user = await _authRepository.updateProfile(
+        name: name,
+        phone: phone,
+        password: password,
+        currentPassword: currentPassword,
+        primaryVehicleId: primaryVehicleId,
+      );
+      state = state.copyWith(user: user, isAuthenticated: true);
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  Future<void> refreshUser() async {
+    try {
+      final user = await _authRepository.getMe();
+      state = state.copyWith(user: user, isAuthenticated: true);
+    } catch (e) {
+      debugPrint('refreshUser failed: $e');
     }
   }
 

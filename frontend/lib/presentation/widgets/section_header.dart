@@ -18,22 +18,24 @@ class SectionHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+        // Expanded para que el título se ajuste en varias líneas en vez de
+        // desbordar el Row cuando el texto crece (WCAG 1.4.4, al 200% el título
+        // junto al botón de acción no cabía en una línea).
+        Expanded(
+          child: Text(
+            title,
+            // Consume la escala global en vez de fijar 18/700 suelto.
+            style: AppTypography.title,
           ),
         ),
         if (actionLabel != null && onAction != null)
           TextButton(
             onPressed: onAction,
-            style: TextButton.styleFrom(
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(0, 0),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
+            // Solo se anula el padding para alinear a la derecha. El área
+            // táctil se deja en el mínimo de Material (48x48): con
+            // `minimumSize: Size(0,0)` + `shrinkWrap` quedaba en ~20px de alto
+            // e incumplía WCAG 2.2 AA 2.5.8 (24x24) y la guía de 48x48.
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
             child: Text(actionLabel!),
           ),
       ],

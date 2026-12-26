@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../data/models/technician_model.dart';
+import '../themes/app_theme.dart';
 
 class LocationPicker extends StatefulWidget {
   final double? initialLatitude;
@@ -60,7 +61,7 @@ class _LocationPickerState extends State<LocationPicker> {
         height: 40,
         child: const Icon(
           Icons.location_on,
-          color: Colors.blue,
+          color: AppColors.primary,
           size: 40,
         ),
       ));
@@ -77,7 +78,7 @@ class _LocationPickerState extends State<LocationPicker> {
               message: tech.user?.name ?? 'Técnico',
               child: const Icon(
                 Icons.location_on,
-                color: Colors.green,
+                color: AppColors.success,
                 size: 40,
               ),
             ),
@@ -179,7 +180,7 @@ class _LocationPickerState extends State<LocationPicker> {
             children: [
               Icon(
                 Icons.location_on,
-                color: _selectedLocation != null ? Colors.green : Colors.grey,
+                color: _selectedLocation != null ? AppColors.success : AppColors.textSecondary,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -187,9 +188,9 @@ class _LocationPickerState extends State<LocationPicker> {
                   _selectedLocation != null
                       ? 'Lat: ${_selectedLocation!.latitude.toStringAsFixed(6)}\nLng: ${_selectedLocation!.longitude.toStringAsFixed(6)}'
                       : 'Toca el mapa para seleccionar ubicación',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 12,
-                    color: Colors.grey[600],
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ),

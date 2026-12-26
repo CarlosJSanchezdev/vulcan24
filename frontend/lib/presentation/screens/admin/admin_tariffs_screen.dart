@@ -6,6 +6,8 @@ import '../../../data/models/service_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/rate_provider.dart';
 import '../../../core/network/api_exception.dart';
+import '../../themes/app_theme.dart';
+import '../../widgets/skeleton.dart';
 
 final servicesListProvider = FutureProvider<List<Service>>((ref) async {
   return ref.read(serviceRepositoryProvider).getServices();
@@ -59,14 +61,14 @@ class AdminTariffsScreen extends ConsumerWidget {
               ),
             );
           },
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const SkeletonList(),
           error: (e, s) => Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.cloud_off_rounded, size: 48, color: Colors.grey),
+                  const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.textSecondary),
                   const SizedBox(height: 12),
                   const Text(
                     'No pudimos cargar las tarifas',
@@ -76,7 +78,7 @@ class AdminTariffsScreen extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Text(
                     e is ApiException ? e.message : 'Verifica tu conexión e intenta de nuevo',
-                    style: const TextStyle(color: Colors.grey),
+                    style: const TextStyle(color: AppColors.textSecondary),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
@@ -97,13 +99,13 @@ class AdminTariffsScreen extends ConsumerWidget {
   Future<void> _showRateForm(BuildContext context, WidgetRef ref, Rate? rate, List<Service>? services) async {
     if (services == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Cargando servicios...'), backgroundColor: Colors.orange),
+        const SnackBar(content: Text('Cargando servicios...'), backgroundColor: AppColors.warning),
       );
       return;
     }
     if (services.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No hay servicios disponibles. Crea servicios primero.'), backgroundColor: Colors.red),
+        const SnackBar(content: Text('No hay servicios disponibles. Crea servicios primero.'), backgroundColor: AppColors.danger),
       );
       return;
     }
@@ -124,7 +126,7 @@ class AdminTariffsScreen extends ConsumerWidget {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: const Text('Eliminar'),
           ),
         ],
@@ -137,13 +139,18 @@ class AdminTariffsScreen extends ConsumerWidget {
       ref.invalidate(ratesProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Tarifa eliminada'), backgroundColor: Colors.green),
+          const SnackBar(content: Text('Tarifa eliminada'), backgroundColor: AppColors.success),
         );
       }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              e is ApiException ? e.message : 'No se pudo eliminar la tarifa',
+            ),
+            backgroundColor: AppColors.danger,
+          ),
         );
       }
     }
@@ -174,7 +181,8 @@ class _RateCard extends StatelessWidget {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: rate.active ? Colors.orange : Colors.grey,
+                  // Blanco encima: success 5.13:1 / textSecondary 6.39:1.
+                  backgroundColor: rate.active ? AppColors.success : AppColors.textSecondary,
                   child: const Icon(Icons.attach_money, color: Colors.white, size: 20),
                 ),
                 const SizedBox(width: 12),
@@ -189,7 +197,7 @@ class _RateCard extends StatelessWidget {
                       if (!rate.active)
                         const Text(
                           'INACTIVA',
-                          style: TextStyle(color: Colors.red, fontSize: 11, fontWeight: FontWeight.bold),
+                          style: TextStyle(color: AppColors.danger, fontSize: 11, fontWeight: FontWeight.bold),
                         ),
                     ],
                   ),
@@ -200,7 +208,7 @@ class _RateCard extends StatelessWidget {
                   tooltip: 'Editar',
                 ),
                 IconButton(
-                  icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+                  icon: const Icon(Icons.delete, size: 20, color: AppColors.danger),
                   onPressed: onDelete,
                   tooltip: 'Eliminar',
                 ),
@@ -237,13 +245,13 @@ class _Chip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.orange.shade50,
+        color: AppColors.secondaryLight,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text.rich(
         TextSpan(
           children: [
-            TextSpan(text: '$label: ', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            TextSpan(text: '$label: ', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             TextSpan(text: value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
           ],
         ),
@@ -322,7 +330,7 @@ class _RateFormSheetState extends ConsumerState<_RateFormSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(widget.rate == null ? 'Tarifa creada' : 'Tarifa actualizada'),
-            backgroundColor: Colors.green,
+            backgroundColor: AppColors.success,
           ),
         );
       }
@@ -330,7 +338,12 @@ class _RateFormSheetState extends ConsumerState<_RateFormSheet> {
       setState(() => _saving = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              e is ApiException ? e.message : 'No se pudo guardar la tarifa',
+            ),
+            backgroundColor: AppColors.danger,
+          ),
         );
       }
     }
@@ -352,7 +365,7 @@ class _RateFormSheetState extends ConsumerState<_RateFormSheet> {
             children: [
               Text(
                 widget.rate == null ? 'Nueva tarifa' : 'Editar tarifa',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: AppTypography.title,
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<int>(

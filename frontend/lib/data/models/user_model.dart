@@ -9,6 +9,7 @@ class User {
   final String? document;
   final int? technicianId;
   final bool? technicianAvailability;
+  final int? primaryVehicleId;
   final DateTime? createdAt;
 
   User({
@@ -22,6 +23,7 @@ class User {
     this.document,
     this.technicianId,
     this.technicianAvailability,
+    this.primaryVehicleId,
     this.createdAt,
   });
 
@@ -39,6 +41,7 @@ class User {
       technicianAvailability: json['technician'] != null
           ? json['technician']['availability'] ?? false
           : null,
+      primaryVehicleId: json['primary_vehicle_id'],
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'])
           : null,

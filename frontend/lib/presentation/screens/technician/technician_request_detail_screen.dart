@@ -1,7 +1,15 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../providers/service_provider.dart';
+import '../../themes/app_theme.dart';
+import '../../widgets/camera_capture_screen.dart';
+import '../../widgets/contact_actions.dart';
+import '../../widgets/evidence_gallery.dart';
+import '../../widgets/status_badge.dart';
 import '../../../data/models/service_request_model.dart';
 import '../../../core/network/api_exception.dart';
 
@@ -18,6 +26,17 @@ class TechnicianRequestDetailScreen extends ConsumerStatefulWidget {
 class _TechnicianRequestDetailScreenState
     extends ConsumerState<TechnicianRequestDetailScreen> {
   String? _loadingStatus;
+  String? _loadingEvidence;
+
+  @override
+  void initState() {
+    super.initState();
+    // El listado no trae `evidences` (son base64); se pide el detalle al abrir
+    // para poder mostrar las fotos ya subidas.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(serviceRequestsProvider.notifier).refreshRequest(widget.requestId);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +61,9 @@ class _TechnicianRequestDetailScreenState
           return _TechnicianRequestContent(
             request: request,
             loadingStatus: _loadingStatus,
+            loadingEvidence: _loadingEvidence,
             onUpdateStatus: _updateStatus,
+            onUploadEvidence: _uploadEvidence,
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -51,7 +72,7 @@ class _TechnicianRequestDetailScreenState
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.cloud_off_rounded, size: 48, color: Colors.grey),
+              const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.textSecondary),
               const SizedBox(height: 8),
               const Text(
                 'No pudimos cargar la solicitud',
@@ -61,7 +82,7 @@ class _TechnicianRequestDetailScreenState
               const SizedBox(height: 4),
               Text(
                 e is ApiException ? e.message : 'Verifica tu conexión',
-                style: const TextStyle(color: Colors.grey, fontSize: 13),
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -85,7 +106,86 @@ class _TechnicianRequestDetailScreenState
                 ? 'Estado actualizado: ${_statusLabel(newStatus)}'
                 : 'Error al actualizar estado',
           ),
-          backgroundColor: success ? Colors.green : Colors.red,
+          backgroundColor: success ? AppColors.success : AppColors.danger,
+        ),
+      );
+    }
+  }
+
+  /// Sube el registro fotográfico (antes/después) del servicio.
+  /// Pide la fuente (cámara real del equipo o galería), obtiene los bytes y sube
+  /// la evidencia. Cualquier fallo se muestra al usuario (antes se silenciaba).
+  Future<void> _uploadEvidence(ServiceRequest request, String type) async {
+    final source = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Tomar foto'),
+              subtitle: const Text('Usa la cámara del equipo'),
+              onTap: () => Navigator.pop(ctx, 'camera'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Elegir de galería'),
+              subtitle: const Text('Selecciona una imagen del equipo'),
+              onTap: () => Navigator.pop(ctx, 'gallery'),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+
+    Uint8List? bytes;
+    try {
+      if (source == 'camera') {
+        // getMedia/getUserMedia: abre la webcam real en web y la cámara en móvil.
+        bytes = await Navigator.of(context).push<Uint8List>(
+          MaterialPageRoute(builder: (_) => const CameraCaptureScreen()),
+        );
+      } else {
+        final image = await ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 1280,
+          maxHeight: 1280,
+          imageQuality: 70,
+        );
+        if (image != null) bytes = await image.readAsBytes();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo obtener la imagen: $e'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+      return;
+    }
+    if (bytes == null || bytes.isEmpty || !mounted) return;
+
+    setState(() => _loadingEvidence = type);
+    // Para este entorno local no hay servidor de archivos: la imagen viaja
+    // codificada en base64 y el backend la guarda en evidences.file_path.
+    final dataUrl = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+    final ok = await ref
+        .read(serviceRequestsProvider.notifier)
+        .uploadEvidence(request.id, type, dataUrl);
+
+    if (mounted) {
+      setState(() => _loadingEvidence = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(ok
+              ? 'Evidencia "${type == 'before' ? 'antes' : 'después'}" guardada'
+              : 'No se pudo guardar la evidencia'),
+          backgroundColor: ok ? AppColors.success : AppColors.danger,
         ),
       );
     }
@@ -110,12 +210,16 @@ class _TechnicianRequestDetailScreenState
 class _TechnicianRequestContent extends StatelessWidget {
   final ServiceRequest request;
   final String? loadingStatus;
+  final String? loadingEvidence;
   final Future<void> Function(ServiceRequest, String) onUpdateStatus;
+  final Future<void> Function(ServiceRequest, String) onUploadEvidence;
 
   const _TechnicianRequestContent({
     required this.request,
     required this.loadingStatus,
+    required this.loadingEvidence,
     required this.onUpdateStatus,
+    required this.onUploadEvidence,
   });
 
   @override
@@ -148,7 +252,7 @@ class _TechnicianRequestContent extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       request.service!.description!,
-                      style: TextStyle(color: Colors.grey[600]),
+                      style: const TextStyle(color: AppColors.textSecondary),
                     ),
                   ],
                   const Divider(height: 24),
@@ -162,6 +266,11 @@ class _TechnicianRequestContent extends StatelessWidget {
                     icon: Icons.phone,
                     label: 'Teléfono',
                     value: request.user?.phone ?? '-',
+                    // Llamar / SMS / WhatsApp, en la misma fila del teléfono.
+                    trailing: ContactActions(
+                      phone: request.user?.phone,
+                      name: request.user?.name ?? 'el cliente',
+                    ),
                   ),
                   const SizedBox(height: 8),
                   _InfoRow(
@@ -219,16 +328,32 @@ class _TechnicianRequestContent extends StatelessWidget {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () {},
-                          icon: const Icon(Icons.camera_alt),
+                          onPressed: loadingEvidence == 'before'
+                              ? null
+                              : () => onUploadEvidence(request, 'before'),
+                          icon: loadingEvidence == 'before'
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.camera_alt),
                           label: const Text('Antes'),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () {},
-                          icon: const Icon(Icons.camera_alt),
+                          onPressed: loadingEvidence == 'after'
+                              ? null
+                              : () => onUploadEvidence(request, 'after'),
+                          icon: loadingEvidence == 'after'
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.camera_alt),
                           label: const Text('Después'),
                         ),
                       ),
@@ -238,47 +363,19 @@ class _TechnicianRequestContent extends StatelessWidget {
               ),
             ),
           ),
+          if (request.evidences.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            EvidenceGallery(evidences: request.evidences),
+          ],
         ],
       ),
     );
   }
 
   Widget _buildStatusChip(String status) {
-    Color color;
-    String label;
-    switch (status) {
-      case 'pending':
-        color = Colors.orange;
-        label = 'Pendiente';
-        break;
-      case 'assigned':
-        color = Colors.blue;
-        label = 'Asignado';
-        break;
-      case 'on_way':
-        color = Colors.purple;
-        label = 'En camino';
-        break;
-      case 'on_site':
-        color = Colors.teal;
-        label = 'En sitio';
-        break;
-      case 'in_progress':
-        color = Colors.amber;
-        label = 'En proceso';
-        break;
-      case 'finished':
-        color = Colors.green;
-        label = 'Finalizado';
-        break;
-      default:
-        color = Colors.grey;
-        label = status;
-    }
-    return Chip(
-      label: Text(label, style: const TextStyle(color: Colors.white)),
-      backgroundColor: color,
-    );
+    // Delegado en StatusBadge: ver request_detail_screen.dart. La versión
+    // anterior duplicaba el mapeo con colores de Material inaccesibles.
+    return StatusBadge(status: status);
   }
 
   Widget _buildStatusButtons(BuildContext context, String currentStatus) {
@@ -289,7 +386,8 @@ class _TechnicianRequestContent extends StatelessWidget {
         _StatusButton(
           icon: Icons.directions_car,
           label: 'Iniciar camino',
-          color: Colors.purple,
+          // Blanco encima: AppColors.purple 7.06:1 (AppColors.purple daba 4.16:1).
+          color: AppColors.purple,
           isLoading: loadingStatus == 'on_way',
           onPressed: () => onUpdateStatus(request, 'on_way'),
         ),
@@ -302,7 +400,8 @@ class _TechnicianRequestContent extends StatelessWidget {
         _StatusButton(
           icon: Icons.location_on,
           label: 'Llegué al sitio',
-          color: Colors.teal,
+          // Blanco encima: AppColors.teal 6.46:1 (AppColors.teal daba 3.00:1).
+          color: AppColors.teal,
           isLoading: loadingStatus == 'on_site',
           onPressed: () => onUpdateStatus(request, 'on_site'),
         ),
@@ -315,7 +414,8 @@ class _TechnicianRequestContent extends StatelessWidget {
         _StatusButton(
           icon: Icons.build,
           label: 'Iniciar trabajo',
-          color: Colors.amber,
+          // Blanco encima: AppColors.warning 4.92:1 (AppColors.warning daba 1.63:1).
+          color: AppColors.warning,
           isLoading: loadingStatus == 'in_progress',
           onPressed: () => onUpdateStatus(request, 'in_progress'),
         ),
@@ -328,7 +428,8 @@ class _TechnicianRequestContent extends StatelessWidget {
         _StatusButton(
           icon: Icons.check_circle,
           label: 'Finalizar servicio',
-          color: Colors.green,
+          // Blanco encima: AppColors.success 5.13:1 (AppColors.success daba 2.78:1).
+          color: AppColors.success,
           isLoading: loadingStatus == 'finished',
           onPressed: () => onUpdateStatus(request, 'finished'),
         ),
@@ -343,7 +444,7 @@ class _TechnicianRequestContent extends StatelessWidget {
           child: Center(
             child: Text(
               'Esta solicitud está $currentStatus',
-              style: TextStyle(color: Colors.grey[600]),
+              style: const TextStyle(color: AppColors.textSecondary),
             ),
           ),
         ),
@@ -398,25 +499,35 @@ class _InfoRow extends StatelessWidget {
   final String label;
   final String value;
 
-  const _InfoRow({required this.icon, required this.label, required this.value});
+  /// Acciones que pertenecen a este dato (p. ej. llamar/SMS al cliente).
+  /// Van en la misma fila, alineadas a la derecha, para no romper la lectura.
+  final Widget? trailing;
+
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.trailing,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(icon, size: 20, color: Colors.grey[600]),
+        Icon(icon, size: 20, color: AppColors.textSecondary),
         const SizedBox(width: 8),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label,
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
               Text(value),
             ],
           ),
         ),
+        if (trailing != null) trailing!,
       ],
     );
   }

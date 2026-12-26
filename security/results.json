@@ -1,0 +1,233 @@
+[
+  {
+    "section": "red",
+    "name": "Redis accesible sin auth desde LAN",
+    "status": "PASS",
+    "severity": "info",
+    "detail": "bloqueado: [Errno 111] Connection refused"
+  },
+  {
+    "section": "red",
+    "name": "Postgres expuesto en LAN",
+    "status": "PASS",
+    "severity": "info",
+    "detail": "bloqueado: [Errno 111] Connection refused"
+  },
+  {
+    "section": "red",
+    "name": "Postgres con password debil desde LAN",
+    "status": "PASS",
+    "severity": "info",
+    "detail": "rechazado"
+  },
+  {
+    "section": "cabeceras",
+    "name": "backend Go: cabeceras de seguridad",
+    "status": "PASS",
+    "severity": "info",
+    "detail": "faltan: ninguna"
+  },
+  {
+    "section": "cabeceras",
+    "name": "frontend: cabeceras de seguridad",
+    "status": "PASS",
+    "severity": "info",
+    "detail": "faltan: ninguna"
+  },
+  {
+    "section": "cors",
+    "name": "CORS acepta cualquier origen",
+    "status": "PASS",
+    "severity": "MEDIA",
+    "detail": "Access-Control-Allow-Origin: (ausente) para evil.example"
+  },
+  {
+    "section": "jwt",
+    "name": "Sin token → 401",
+    "status": "PASS",
+    "severity": "ALTA",
+    "detail": "HTTP 401"
+  },
+  {
+    "section": "jwt",
+    "name": "Token alg=none rechazado",
+    "status": "PASS",
+    "severity": "CRITICA",
+    "detail": "HTTP 401"
+  },
+  {
+    "section": "jwt",
+    "name": "Firma manipulada rechazada",
+    "status": "PASS",
+    "severity": "CRITICA",
+    "detail": "HTTP 401"
+  },
+  {
+    "section": "authz",
+    "name": "Cliente accede a solicitud de otro cliente (IDOR)",
+    "status": "PASS",
+    "severity": "CRITICA",
+    "detail": "GET /requests/32 → HTTP 403"
+  },
+  {
+    "section": "authz",
+    "name": "Cliente accede a /users (admin)",
+    "status": "PASS",
+    "severity": "ALTA",
+    "detail": "HTTP 403"
+  },
+  {
+    "section": "authz",
+    "name": "Cliente acepta solicitud (solo técnico)",
+    "status": "PASS",
+    "severity": "ALTA",
+    "detail": "HTTP 403"
+  },
+  {
+    "section": "authz",
+    "name": "Técnico accede a /users (admin)",
+    "status": "PASS",
+    "severity": "ALTA",
+    "detail": "HTTP 403"
+  },
+  {
+    "section": "authz",
+    "name": "Técnico accede a /rates (admin)",
+    "status": "PASS",
+    "severity": "ALTA",
+    "detail": "HTTP 403"
+  },
+  {
+    "section": "authz",
+    "name": "Admin accede a /users (control positivo)",
+    "status": "PASS",
+    "severity": "info",
+    "detail": "HTTP 200"
+  },
+  {
+    "section": "inyeccion",
+    "name": "SQLi en login sin 500",
+    "status": "PASS",
+    "severity": "ALTA",
+    "detail": "HTTP 422"
+  },
+  {
+    "section": "inyeccion",
+    "name": "SQLi en nearby sin 500",
+    "status": "PASS",
+    "severity": "ALTA",
+    "detail": "HTTP 422"
+  },
+  {
+    "section": "enumeracion",
+    "name": "Login no distingue email existente",
+    "status": "PASS",
+    "severity": "MEDIA",
+    "detail": "existente=401 vs inexistente=401; mismo cuerpo=True"
+  },
+  {
+    "section": "enumeracion",
+    "name": "forgot-password no distingue email existente",
+    "status": "PASS",
+    "severity": "MEDIA",
+    "detail": "existente=200 vs inexistente=200; mismo cuerpo=True"
+  },
+  {
+    "section": "rate-limit",
+    "name": "Login limita fuerza bruta (429)",
+    "status": "PASS",
+    "severity": "ALTA",
+    "detail": "códigos: [401, 401, 401, 401, 401, 429, 429, 429]"
+  },
+  {
+    "section": "rate-limit",
+    "name": "Rate limit no se evade con X-Forwarded-For",
+    "status": "PASS",
+    "severity": "MEDIA",
+    "detail": "con XFF falsa → HTTP 429 (esperado 429 si no se confía en XFF)"
+  },
+  {
+    "section": "entrada",
+    "name": "Body >1MB rechazado",
+    "status": "PASS",
+    "severity": "MEDIA",
+    "detail": "HTTP 400"
+  },
+  {
+    "section": "entrada",
+    "name": "Campo desconocido rechazado",
+    "status": "PASS",
+    "severity": "BAJA",
+    "detail": "HTTP 400"
+  },
+  {
+    "section": "info",
+    "name": "/api/health expone metadatos",
+    "status": "PASS",
+    "severity": "BAJA",
+    "detail": "200: {\"status\":\"ok\"}"
+  },
+  {
+    "section": "info",
+    "name": "Listado de directorios en frontend",
+    "status": "PASS",
+    "severity": "BAJA",
+    "detail": "HTTP 404, listado=no"
+  },
+  {
+    "section": "info",
+    "name": "Servidor frontend revela versión",
+    "status": "PASS",
+    "severity": "BAJA",
+    "detail": "Server: RoadAssist"
+  },
+  {
+    "section": "info",
+    "name": "Laravel APP_DEBUG activo",
+    "status": "PASS",
+    "severity": "ALTA",
+    "detail": "APP_DEBUG=no (stack traces + variables de entorno en errores)"
+  },
+  {
+    "section": "pagos",
+    "name": "Callback sin firma rechazado (S1)",
+    "status": "PASS",
+    "severity": "CRITICA",
+    "detail": "HTTP 401, estado en BD=pending"
+  },
+  {
+    "section": "pagos",
+    "name": "Callback con firma válida aceptado",
+    "status": "PASS",
+    "severity": "info",
+    "detail": "HTTP 200, estado=completed"
+  },
+  {
+    "section": "pagos",
+    "name": "Callback con firma manipulada rechazado",
+    "status": "PASS",
+    "severity": "CRITICA",
+    "detail": "HTTP 401"
+  },
+  {
+    "section": "evidencias",
+    "name": "Evidencia con tipo no-imagen rechazada",
+    "status": "PASS",
+    "severity": "MEDIA",
+    "detail": "HTTP 422 (esperado 422)"
+  },
+  {
+    "section": "evidencias",
+    "name": "Evidencia >8MB rechazada",
+    "status": "PASS",
+    "severity": "MEDIA",
+    "detail": "HTTP 422 (esperado 413/422)"
+  },
+  {
+    "section": "sesion",
+    "name": "Login web usa cookie HttpOnly + SameSite=Lax",
+    "status": "PASS",
+    "severity": "MEDIA",
+    "detail": "HTTP 200; cookie=sí, HttpOnly"
+  }
+]
