@@ -53,10 +53,7 @@ RoadAssist Colombia conecta usuarios (clientes) que necesitan asistencia vehicul
 
 ## Tecnologías
 
-### Backend (dos implementaciones del mismo contrato)
-
-**Laravel 12 — `backend/` (fallback/rollback, `:8000` — sin tráfico tras la fase 8)**
-- PHP 8.4, Eloquent, `tymon/jwt-auth`, Wompi, FCM, PHPUnit
+### Backend 
 
 **Go — `backend-go/` (backend principal, `:8001`)**
 - Go 1.27, `chi` + GORM/pgx, JWT HS256, `validator/v10`
